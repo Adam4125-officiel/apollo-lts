@@ -22,6 +22,21 @@ Apollo is quiet but not dead (community PRs merged until 2026-05). Check `git lo
 - If Apollo resumes active development and ships a release with the fixes we carry, reassess whether this fork is
   still needed (record in `DECISIONS.md`).
 
+## Watching for new advisories
+
+Automated by `.github/workflows/advisory-watch.yml` (Mondays 05:17 UTC, or run it by hand with
+`gh workflow run advisory-watch.yml`).
+
+- It lists the published GitHub advisories of `SunshineStream/Sunshine` and `ClassicOldSong/Apollo`.
+- It opens one issue (label `security`) for each GHSA id that appears neither in `SECURITY-BACKPORTS.md` nor in
+  the title or body of any open or closed issue. Closing an issue therefore does not make it come back.
+- The issue holds metadata only. Read the advisory itself at the link.
+- Limits: only repository advisories of those two repos are seen. A security fix released without an advisory,
+  or an advisory for a dependency, is not detected, and neither are later edits to a known advisory. Still check
+  upstream release notes now and then.
+- GitHub disables scheduled workflows in a public repo after 60 days without repository activity. If that
+  happens, re-enable the workflow in the Actions tab (this also affects the weekly build).
+
 ## When Sunshine publishes a security advisory
 
 1. Add a row to `SECURITY-BACKPORTS.md` (status `todo`).

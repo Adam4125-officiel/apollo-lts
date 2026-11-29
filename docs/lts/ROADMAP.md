@@ -10,7 +10,7 @@ Update the status column in every PR that moves a phase forward.
 | 2. Security backports | Port the 2026-09 advisories and confirm the older ones (`SECURITY-BACKPORTS.md`) | All rows `ported` or `n/a` with reasons | done (PR #4–#8), owner test pending |
 | 3. Per-app display feature | Implement `FEATURE-per-app-display.md`, resolve its open questions | Unit tests green; owner passes `TESTING.md` section D | done (PR #3, #9 installer), owner test pending |
 | 4. First release | `v1.0.0-rc.1` pre-release (CI-verified), then `v1.0.0` stable after the owner's end-to-end test | Stable published | `v1.0.0-rc.1` published 2026-11-29; `v1.0.0` after owner test |
-| 5. Maintenance | Monthly advisory check; backport as needed | Ongoing | — |
+| 5. Maintenance | Weekly automated advisory watch and scheduled build; backport as needed | Ongoing | automation in review (`ci/repo-automation`) |
 
 Order of priority: 1 → 1b → 2 → 3. If phase 1 hits a long build fight, tell the owner rather than silently
 expanding scope.
