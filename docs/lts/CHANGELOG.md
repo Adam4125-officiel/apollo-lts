@@ -9,11 +9,19 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 - Per-app `revert-on-disconnect` (`true`/`false`) in `display-overrides`, with an app editor field (en + fr). It
   overrides the global `dd_config_revert_on_disconnect` for that app. Absent behaves as before. See
   `docs/lts/FEATURE-per-app-display.md` for the virtual-display limitation.
+- **Silent auto-update** (`auto_update = enabled|notify|disabled`, default `enabled`; `update_channel = stable|rc`,
+  default `stable`): the service checks this repo's releases daily, downloads and verifies signed updates (Ed25519,
+  two embedded keys), and installs them at a safe moment (startup, or 30+ min idle with no stream) with automatic
+  rollback if the new version doesn't come up healthy. "Update now" in the tray and on the web UI home page. See
+  `docs/lts/FEATURE-auto-update.md`, DECISIONS #20–#29.
+- Release pipeline: tags are signed in a `sign` job behind the `release` environment (owner approval) and published
+  with `Apollo.exe.sig`; `scripts/lts/sign-release.sh` signs/verifies in CI and offline (key rotation).
 - Weekly advisory watch (`advisory-watch.yml`): opens an issue for each upstream security advisory that is not yet
   tracked.
 - Weekly scheduled Windows build; a failure opens or updates the issue "Scheduled build failing".
 
 ### Changed
+- Installer keeps only the newest 5 `config-backup-*` folders (DECISIONS #28).
 - Security tracker: added four 2024 Sunshine advisories that were missing (jqph-8cp5-g874, r3rw-mx4q-7vfp,
   v8gw-jw28-v55m, 6rg7-7m3w-w5wc). All fixes are already in Apollo (verified in code); no code change.
 - French web UI: translated the strings the fork introduced or relies on (pairing request selection on the PIN page,

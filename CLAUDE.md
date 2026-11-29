@@ -15,6 +15,9 @@ It exists for exactly two reasons:
 1. **Security:** backport Sunshine security fixes that Apollo has not shipped.
 2. **One feature:** per-app display device overrides (see `docs/lts/FEATURE-per-app-display.md`).
 
+Owner-approved extension (DECISIONS #20): **silent auto-update** so security fixes reach hosts nobody looks at
+(see `docs/lts/FEATURE-auto-update.md`).
+
 It is used as a **drop-in replacement** for an installed Apollo 0.4.6 on one Windows 11 PC.
 
 ## Scope rules (the most important section)
@@ -36,7 +39,10 @@ Do **not** change any of these, because the owner's existing config and pairings
 - Config file names and locations (`config/sunshine.conf`, `config/apps.json`, `config/sunshine_state.json`,
   `config/display_device.state`, `config/credentials/`).
 - Existing config keys and their meanings, and the `apps.json` schema. New keys may be **added**; absent new keys
-  must behave exactly like upstream Apollo.
+  must behave exactly like upstream Apollo (one owner-approved exception: `auto_update` defaults to `enabled`,
+  DECISIONS #20).
+- **Migrations must be cumulative.** Auto-update may skip versions, so any config/state migration must work from
+  every older version, never only from the previous one.
 - The pairing/credential format.
 
 The version string shown in the web UI and logs **should** follow the fork's own line (`1.0.0-rc.N` → `1.0.0`, see docs/lts/BUILD-AND-RELEASE.md) so the owner can tell it apart from Apollo `0.4.x`.

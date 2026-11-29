@@ -69,6 +69,27 @@ Set the global options to `disabled`, give Desktop no overrides, and create "Vir
   - In the web UI, save each choice, reopen the editor, and check it is kept (`true`/`false` without quotes in
     `apps.json`; "Use global" removes the key).
 
+## U. Auto-update (from `v1.0.0-rc.2`)
+
+Hardware described generically; scrub logs before sharing them. Updater lines in the Apollo log start with
+`Updater:`; the helper writes `%ProgramData%\apollo-lts\updates\helper.log`.
+
+- [ ] U1. With rc.2 installed, set `update_channel = rc` (web UI → General), restart Apollo. When rc.3 is published
+  (owner approves the `sign` job), the host downloads it (log: "downloaded and verified"), shows the tray notification
+  "apollo-lts 1.0.0-rc.3 is ready", and installs it at the next safe moment (startup or 30 min idle) or via
+  "Update now" (tray menu, notification click, or the web UI button). Afterwards the web UI shows rc.3; config, apps
+  and pairings are unchanged; a new `config-backup-*` exists and at most 5 are kept.
+- [ ] U2. A release whose `Apollo.exe` or `Apollo.exe.sig` doesn't match (Claude prepares one on a throwaway tag;
+  the owner approves it) is rejected: log "rejected: …", nothing installed, the current version keeps running.
+- [ ] U3. While a client streams, nothing installs (wait past 30 min). Using "Update now" during a stream asks
+  "A stream is active and will disconnect. Update anyway?" (tray: Yes/No dialog; web UI: confirm); "No" changes
+  nothing. After the stream ends and the PC is left alone for 30+ min, the update installs.
+- [ ] U4. Rollback: a deliberately broken test build (Claude prepares it on a throwaway tag) is installed, fails the
+  health check, and the previous version is reinstalled automatically within ~10 min; the broken version is listed in
+  `bad-versions.txt` and is not retried; a newer good release still installs.
+- [ ] U5. `auto_update = disabled`: no `Updater:` checks in the log, nothing downloaded. `auto_update = notify`: the
+  web UI card shows "Update X available", nothing is downloaded or installed, no tray notification.
+
 ## Rollback
 
 1. Run the official Apollo 0.4.6 installer.

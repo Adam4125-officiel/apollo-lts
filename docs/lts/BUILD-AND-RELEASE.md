@@ -46,6 +46,15 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
   has not run on GitHub yet (its script was tried locally with a stubbed `gh`).
 - `advisory-watch.yml`: weekly upstream advisory check, see `UPSTREAM-SYNC.md`.
 
+## Release signing (auto-update)
+
+- On `v*` tags: `build` → `sign` → `publish` (details and rotation: `FEATURE-auto-update.md`). The `sign` job uses the
+  GitHub environment `release` (owner = required reviewer, deployments only from `v*` tags) and its secret
+  `UPDATE_SIGNING_KEY` (Ed25519 private key, PEM). It refuses to sign unless that key's public half equals
+  `UPDATE_PUBKEY_PRIMARY_HEX` in `src/update_pubkeys.h`. The release gets `Apollo.exe.sig` next to the installer.
+- `sign-selftest` runs `scripts/lts/test-sign-release.sh` on every event (throwaway keys, no secrets).
+- The `sign` and `publish` jobs have not run on GitHub yet (they need a tag).
+
 ## Versioning
 
 - **Own version line, independent of Apollo's** (Apollo's last numbers: v0.4.6 released, v0.4.8 tag unreleased; `1.0.0` sorts above both, so no "update available" nags).

@@ -16,11 +16,18 @@ Apollo release.
    virtual-display app turns physical monitors off. See
    [docs/lts/FEATURE-per-app-display.md](docs/lts/FEATURE-per-app-display.md).
 
+Plus, approved by the owner: **silent auto-update**. The service installs signed updates from this repo's releases by
+itself when nobody is streaming or using the PC, and rolls back if the new version doesn't start. Set
+`auto_update = notify` or `disabled` (web UI → General) to opt out. See
+[docs/lts/FEATURE-auto-update.md](docs/lts/FEATURE-auto-update.md).
+
 Nothing else. It does **not** track all of Sunshine and does not add unrelated features.
 
 > [!IMPORTANT]
 > This project is not affiliated with or endorsed by ClassicOldSong (Apollo) or the Sunshine maintainers.
-> Builds are **unsigned** and tested by a single person on a single Windows 11 setup. Use at your own risk.
+> Builds have **no Authenticode signature** and are tested by a single person on a single Windows 11 setup. Use at your
+> own risk. SmartScreen warns on manual installs and Microsoft Defender may flag the installer. (Updates are verified
+> with this project's own Ed25519 signature before the service installs them.)
 > If you want upstream behavior, use [Apollo](https://github.com/ClassicOldSong/Apollo) or
 > [Sunshine](https://github.com/SunshineStream/Sunshine).
 
