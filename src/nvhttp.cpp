@@ -636,9 +636,8 @@ namespace nvhttp {
       named_cert_p->allow_client_commands = true;
       named_cert_p->always_use_virtual_display = false;
 
-      auto it = map_id_sess.find(client.uniqueID);
-      map_id_sess.erase(it);
-
+      // apollo-lts: the session is removed by remove_session(sess) below. Erasing it here as well left `sess`
+      // dangling (use-after-free) and erased end() when the session was not in the map (undefined behavior).
       add_authorized_client(named_cert_p);
     } else {
       tree.put("root.paired", 0);
