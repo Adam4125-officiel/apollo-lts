@@ -35,6 +35,8 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 - GHSA-36ff-frg7-492f (pairing PIN applied to the wrong pending request): the PIN page now lists pending requests
   (device name and address) and the PIN applies only to the selected one; requests can be rejected and expire after
   5 minutes. Backport of Sunshine `ccf97e38`.
+- `/api/quit` now requires the JSON content type like every other state-changing endpoint (closes an Apollo-only gap in
+  the GHSA-39hj-fxvw-758m CSRF fix).
 
 ### Inherited from Apollo master (not in any Apollo release)
 - Backport of GHSA-ph75-mgxh-mv57 / CVE-2026-32253 (critical: authentication bypass via improper client certificate
