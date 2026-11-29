@@ -1,0 +1,149 @@
+name: Build Windows
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+    tags: ['v*-lts.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MSYS2_PKGS: >-
+    git
+    mingw-w64-ucrt-x86_64-boost
+    mingw-w64-ucrt-x86_64-cmake
+    mingw-w64-ucrt-x86_64-cppwinrt
+    mingw-w64-ucrt-x86_64-curl-winssl
+    mingw-w64-ucrt-x86_64-MinHook
+    mingw-w64-ucrt-x86_64-miniupnpc
+    mingw-w64-ucrt-x86_64-nsis
+    mingw-w64-ucrt-x86_64-onevpl
+    mingw-w64-ucrt-x86_64-openssl
+    mingw-w64-ucrt-x86_64-opus
+    mingw-w64-ucrt-x86_64-toolchain
+    mingw-w64-ucrt-x86_64-nlohmann_json
+    mingw-w64-ucrt-x86_64-ninja
+
+jobs:
+  build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: ${{ env.MSYS2_PKGS }}
+          path-type: inherit
+
+      # Official Node.js, not the MSYS2 package (gcc-16 libstdc++ bad_weak_ptr crash).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: lts/*
+
+      - name: Compute version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="0.4.9-lts.0-g$(git rev-parse --short HEAD)"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Configure
+        env:
+          BRANCH: ${{ github.ref_name }}
+          BUILD_VERSION: ${{ steps.ver.outputs.version }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          node --version; npm --version
+          cmake -B build -G Ninja -S . -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_DOCS=OFF -DSUNSHINE_ASSETS_DIR=assets
+
+      - name: Build
+        run: ninja -C build
+
+      - name: Package
+        working-directory: build
+        run: |
+          cpack -G NSIS
+          cpack -G ZIP
+          ls -la cpack_artifacts
+
+      - name: Checksums
+        working-directory: build/cpack_artifacts
+        run: sha256sum *.exe *.zip | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apollo-lts-windows
+          path: |
+            build/cpack_artifacts/*.exe
+            build/cpack_artifacts/*.zip
+            build/cpack_artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+
+  tests:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: ${{ env.MSYS2_PKGS }}
+          path-type: inherit
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: lts/*
+      - name: Build tests
+        run: |
+          cmake -B build-tests -G Ninja -S . -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTS=ON -DBUILD_DOCS=OFF
+          ninja -C build-tests test_sunshine
+      - name: Run tests
+        working-directory: build-tests
+        run: ./tests/test_sunshine.exe --gtest_color=no
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-lts.')
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apollo-lts-windows
+          path: dist
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          draft: true
+          prerelease: false
+          name: ${{ github.ref_name }}
+          body: |
+            Unofficial apollo-lts build. **Unsigned** (no code-signing certificate): Windows SmartScreen will warn.
+            Back up `C:\Program Files\Apollo\config` and keep another way into the PC before installing.
+            See docs/lts/TESTING.md.
+          files: dist/*
