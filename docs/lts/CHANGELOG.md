@@ -29,6 +29,9 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   packet over-read): input packets are validated before queueing. Backport of Sunshine `1583e7c4`.
 - GHSA-c428-87f8-rrv5 (unauthenticated crash via a short ENet control packet): packets shorter than the message type
   are dropped. Cherry-pick of Sunshine `82bccdf6`.
+- GHSA-6jvv-jqr7-m6m3 (hardening; Apollo has no "disable client" feature): a client must present exactly its paired
+  certificate, not one derived from it. Cert-chain rebuilds are serialized with TLS verification. Partial backport of
+  Sunshine `4d768847`.
 
 ### Inherited from Apollo master (not in any Apollo release)
 - Backport of GHSA-ph75-mgxh-mv57 / CVE-2026-32253 (critical: authentication bypass via improper client certificate
