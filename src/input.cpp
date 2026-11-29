@@ -23,6 +23,7 @@ extern "C" {
 #include "config.h"
 #include "globals.h"
 #include "input.h"
+#include "input_validation.h"  // apollo-lts: GHSA-26q2-58j6-qmvv, GHSA-6w33-pjh7-p77c
 #include "logging.h"
 #include "platform/common.h"
 #include "thread_pool.h"
@@ -1577,6 +1578,22 @@ namespace input {
    * @param input_data The input message.
    */
   void passthrough(std::shared_ptr<input_t> &input, std::vector<std::uint8_t> &&input_data, const crypto::PERM& permission) {
+    // apollo-lts: validate the packet before any typed access (including the permission check below) or batching.
+    // Backport of Sunshine 1583e7c4 (GHSA-26q2-58j6-qmvv, GHSA-6w33-pjh7-p77c).
+    NV_INPUT_HEADER header {};
+    if (!validate_input_packet(input_data, &header)) {
+      if (input_data.size() >= sizeof(header)) {
+        BOOST_LOG(warning)
+          << "Dropping malformed input packet type ["sv
+          << util::hex(util::endian::little(header.magic)).to_string_view()
+          << "] with declared payload size ["sv << util::endian::big(header.size)
+          << "] and actual size ["sv << input_data.size() << ']';
+      } else {
+        BOOST_LOG(warning) << "Dropping malformed input packet with actual size ["sv << input_data.size() << ']';
+      }
+      return;
+    }
+
     // No input permissions at all
     if (!(permission & crypto::PERM::_all_inputs)) {
       return;
