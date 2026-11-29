@@ -150,6 +150,14 @@ namespace proc {
      */
     config::video_t get_effective_video_config();
 
+    /**
+     * @brief apollo-lts: the running app's effective `revert-on-disconnect` value (the global one if unset).
+     *
+     * Use this instead of get_effective_video_config() when only the flag is needed: it doesn't copy the config
+     * strings, which other threads may be modifying.
+     */
+    bool revert_on_disconnect();
+
   private:
     int _app_id = 0;
     std::string _app_name;

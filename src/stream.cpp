@@ -2094,7 +2094,7 @@ namespace stream {
       // If this is the last session, invoke the platform callbacks
       if (--running_sessions == 0) {
         // apollo-lts: the running app may override this. Read it before pause(), which can terminate the app.
-        bool revert_display_config {proc::proc.get_effective_video_config().dd.config_revert_on_disconnect};
+        bool revert_display_config {proc::proc.revert_on_disconnect()};
         if (proc::proc.running()) {
           proc::proc.pause();
         } else {
