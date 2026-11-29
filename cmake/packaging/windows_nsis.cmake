@@ -15,7 +15,8 @@ set(CPACK_NSIS_INSTALLATION_TYPES
         Section '-apollo-lts upgrade safety'
         ; apollo-lts: upgrade safety (docs/lts/DECISIONS.md). Runs before any file is installed or uninstalled.
         ; 1. Back up the existing config folder to config-backup-<timestamp> (Administrators/SYSTEM only).
-        ;    The installer never deletes these backups.
+        ;    apollo-lts: after a successful backup, only the newest 5 timestamped backups are kept
+        ;    (config-backup-YYYYMMDD-HHMMSS, never the one just created); failures there are ignored.
         IfFileExists \\\"$INSTDIR\\\\config\\\\*.*\\\" 0 apollo_lts_no_backup
           nsExec::ExecToLog 'net stop ApolloService'
           Pop $0
@@ -41,6 +42,8 @@ set(CPACK_NSIS_INSTALLATION_TYPES
             Abort
           apollo_lts_backup_ok:
           DetailPrint 'Config backed up to $2'
+          nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -Command \\\"$$k = Split-Path -Leaf '$2'; Get-ChildItem -LiteralPath '$INSTDIR' -Directory -Filter 'config-backup-*' | Where-Object { $$_.Name -match '^config-backup-[0-9]{8}-[0-9]{6}$$' -and $$_.Name -ne $$k } | Sort-Object Name -Descending | Select-Object -Skip 4 | ForEach-Object { Remove-Item -LiteralPath $$_.FullName -Recurse -Force -ErrorAction SilentlyContinue }\\\"`
+          Pop $0
         apollo_lts_no_backup:
         ; 2. Run the previous version's uninstaller silently (/S), like CMake's template does with
         ;    CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL. Its prompts default to No in silent mode, so config,
