@@ -5,6 +5,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+_Nothing yet._
+
+## v1.0.0-rc.1 (2026-11-29, pre-release, not human-tested)
+
 ### Added
 - Fork documentation (`CLAUDE.md`, `docs/lts/`).
 - GitHub Actions workflow `build-windows.yml`: MSYS2 UCRT64 build, NSIS installer + ZIP artifacts, draft release on
