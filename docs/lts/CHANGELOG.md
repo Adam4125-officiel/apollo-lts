@@ -32,6 +32,9 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 - GHSA-6jvv-jqr7-m6m3 (hardening; Apollo has no "disable client" feature): a client must present exactly its paired
   certificate, not one derived from it. Cert-chain rebuilds are serialized with TLS verification. Partial backport of
   Sunshine `4d768847`.
+- GHSA-36ff-frg7-492f (pairing PIN applied to the wrong pending request): the PIN page now lists pending requests
+  (device name and address) and the PIN applies only to the selected one; requests can be rejected and expire after
+  5 minutes. Backport of Sunshine `ccf97e38`.
 
 ### Inherited from Apollo master (not in any Apollo release)
 - Backport of GHSA-ph75-mgxh-mv57 / CVE-2026-32253 (critical: authentication bypass via improper client certificate
