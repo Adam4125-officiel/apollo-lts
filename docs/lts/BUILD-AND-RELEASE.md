@@ -36,6 +36,16 @@ Requirements:
 Expect the first runs to fail. Upstream hasn't built master in CI since the Sunshine merge, and dependency hashes
 (e.g. Boost) have needed fixing before. Fix the build minimally, and only enough to get green.
 
+## Scheduled runs
+
+- `build-windows.yml` also runs weekly (Mondays 04:00 UTC) to catch toolchain drift (MSYS2 is rolling). It builds
+  the default branch with a `1.0.0-dev.0-g<sha>` version; the release job still runs only on `v*` tags. Scheduled
+  runs have their own concurrency group, so pushes to `master` don't cancel them.
+- If a scheduled build fails, the `report-scheduled-failure` job opens the issue "Scheduled build failing", or
+  comments on it if it is already open. Close it once fixed. This job only runs on a failed scheduled run, so it
+  has not run on GitHub yet (its script was tried locally with a stubbed `gh`).
+- `advisory-watch.yml`: weekly upstream advisory check, see `UPSTREAM-SYNC.md`.
+
 ## Versioning
 
 - **Own version line, independent of Apollo's** (Apollo's last numbers: v0.4.6 released, v0.4.8 tag unreleased; `1.0.0` sorts above both, so no "update available" nags).

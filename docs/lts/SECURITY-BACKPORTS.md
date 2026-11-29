@@ -1,7 +1,8 @@
 # Security backports tracker
 
 Every Sunshine/Apollo security advisory published since Apollo's last upstream merge is listed here, including
-ones that turn out not to apply. Rules are in `CLAUDE.md` → "Security backport rules".
+ones that turn out not to apply. Older Sunshine advisories are listed too, so that the advisory watch can tell
+they were reviewed. Rules are in `CLAUDE.md` → "Security backport rules".
 
 **Baseline facts (checked 2026-11-29):**
 - Apollo's last stable release: v0.4.6 (2025-07-13). Last pre-release: v0.4.7-alpha.1 (2025-08-12). A `v0.4.8` tag exists (2025-09-27) but was never released.
@@ -40,11 +41,15 @@ record the evidence (commit SHA).
 | [GHSA-39hj-fxvw-758m](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-39hj-fxvw-758m) | CVE-2025-53095 | critical | 2025-06-30 | Application-wide CSRF in the web UI → command injection as admin | fixed in Apollo (verified in code) + 1 gap closed | Sunshine `738ac93a` (2025-06-27) is in master and in v0.4.6. Checked every POST/DELETE handler in `src/confighttp.cpp`: all call `validateContentType(..., "application/json")` except Apollo's own `/api/quit`, now fixed (commit c69d081f). Auth is a `SameSite=Strict` session cookie only (no Basic auth), which also limits CSRF. **Verified:** code review, CI build. |
 | [GHSA-x97g-h2vp-g2c5](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-x97g-h2vp-g2c5) | CVE-2025-53096 | medium | 2025-06-30 | Clickjacking in the web UI | fixed in Apollo (verified in code) | Sunshine `2f27a57d` (2025-06-27) is in master and in v0.4.6. `src/confighttp.cpp` sends `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` on page, error and redirect responses. |
 | [GHSA-3hrw-xv8h-9499](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-3hrw-xv8h-9499) | CVE-2024-51738 | high | 2025-01-18 | Pairing request order not enforced | fixed in Apollo (verified in code) | Sunshine `89f097ae` (2025-01-18) is in master and in v0.4.6: each pairing phase checks `last_phase` ("Out of order call" guards, 4 phases). Apollo's OTP path goes through the same `getservercert` guard. Covered by `PairingTest.OutOfOrderCalls`, which runs in CI since PR #2. |
+| [GHSA-jqph-8cp5-g874](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-jqph-8cp5-g874) | CVE-2024-45407 | medium | 2024-09-10 | Pairing state error can authorize an unintended client | fixed in Apollo (verified in code) | Sunshine `fd7e6845` is in Apollo master, v0.4.6 and our tree. In `src/nvhttp.cpp` a client cert is persisted only through `add_authorized_client()`, called inside the `same_hash && verify` branch of `clientpairingsecret()`; `cert_chain` is filled only from the saved clients (`load_state()`). **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
+| [GHSA-r3rw-mx4q-7vfp](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-r3rw-mx4q-7vfp) | CVE-2024-31226 | medium | 2024-05-16 | Unquoted executable path in the Windows service helper | fixed in Apollo (verified in code) | Sunshine `93e62234` is in Apollo master, v0.4.6 and our tree. `RunTerminationHelper()` in `tools/sunshinesvc.cpp` quotes the module path and passes it as the application name to `CreateProcessAsUserW`. **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
+| [GHSA-v8gw-jw28-v55m](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-v8gw-jw28-v55m) | CVE-2024-31221 | medium | 2024-04-07 | Unpaired clients may regain access until restart | fixed in Apollo (verified in code) | Sunshine `b7aa8119` is in Apollo master, v0.4.6 and our tree. `erase_all_clients()` and `load_state()` in `src/nvhttp.cpp` call `cert_chain.clear()`. **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
+| [GHSA-6rg7-7m3w-w5wc](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-6rg7-7m3w-w5wc) | CVE-2024-31220 | medium | 2024-04-05 | Unauthenticated arbitrary file read via the web UI | fixed in Apollo (verified in code) | Sunshine `35b66085` (the v0.18.0-era fix for this endpoint, identified from the code and release notes, not linked by the advisory) is in Apollo master, v0.4.6 and our tree. `getNodeModules()` in `src/confighttp.cpp` canonicalizes the path and rejects anything outside the web `assets` directory (`isChildPath`). **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
 
 ## Watching for new advisories
 
 - Sunshine advisories: https://github.com/SunshineStream/Sunshine/security/advisories
 - Apollo advisories: https://github.com/ClassicOldSong/Apollo/security/advisories
-- Check at least monthly, and whenever Sunshine publishes a release marked "security". A scheduled task may do this
-  automatically (owner decision pending, see `DECISIONS.md`).
+- Automated: `.github/workflows/advisory-watch.yml` runs weekly and opens an issue (label `security`) per
+  advisory not yet listed here. See `UPSTREAM-SYNC.md`.
 - For each new advisory: add a row here first, then branch `sec/<GHSA-id>`.

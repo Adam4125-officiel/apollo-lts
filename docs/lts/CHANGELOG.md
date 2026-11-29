@@ -9,6 +9,13 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 - Per-app `revert-on-disconnect` (`true`/`false`) in `display-overrides`, with an app editor field (en + fr). It
   overrides the global `dd_config_revert_on_disconnect` for that app. Absent behaves as before. See
   `docs/lts/FEATURE-per-app-display.md` for the virtual-display limitation.
+- Weekly advisory watch (`advisory-watch.yml`): opens an issue for each upstream security advisory that is not yet
+  tracked.
+- Weekly scheduled Windows build; a failure opens or updates the issue "Scheduled build failing".
+
+### Changed
+- Security tracker: added four 2024 Sunshine advisories that were missing (jqph-8cp5-g874, r3rw-mx4q-7vfp,
+  v8gw-jw28-v55m, 6rg7-7m3w-w5wc). All fixes are already in Apollo (verified in code); no code change.
 
 ### Changed
 - French web UI: translated the strings the fork introduced or relies on (pairing request selection on the PIN page,
