@@ -1454,8 +1454,10 @@ namespace nvhttp {
           launch_session->input_only = true;
         }
 
-        if (no_active_sessions && !proc::proc.virtual_display) {
-          display_device::configure_display(config::video, *launch_session);
+        // apollo-lts: use the running app's effective display options; also re-apply for a virtual display
+        // session whose persistence was kept (it may have been reverted on disconnect).
+        if (no_active_sessions && (!proc::proc.virtual_display || proc::proc.dd_keep_persistence)) {
+          display_device::configure_display(proc::proc.get_effective_video_config(), *launch_session);
           if (video::probe_encoders()) {
             tree.put("root.resume", 0);
             tree.put("root.<xmlattr>.status_code", 503);
@@ -1579,11 +1581,13 @@ namespace nvhttp {
       launch_session->input_only = true;
     }
 
-    if (no_active_sessions && !proc::proc.virtual_display) {
+    // apollo-lts: use the running app's effective display options; also re-apply for a virtual display
+    // session whose persistence was kept (it may have been reverted on disconnect).
+    if (no_active_sessions && (!proc::proc.virtual_display || proc::proc.dd_keep_persistence)) {
       // We want to prepare display only if there are no active sessions
       // and the current session isn't virtual display at the moment.
       // This should be done before probing encoders as it could change the active displays.
-      display_device::configure_display(config::video, *launch_session);
+      display_device::configure_display(proc::proc.get_effective_video_config(), *launch_session);
 
       // Probe encoders again before streaming to ensure our chosen
       // encoder matches the active GPU (which could have changed

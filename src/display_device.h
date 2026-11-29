@@ -123,6 +123,13 @@ namespace display_device {
    */
   bool reset_persistence();
 
+  // apollo-lts: synchronous revert, used before removing a virtual display (see docs/lts/DECISIONS.md).
+  /**
+   * @brief Try to revert the applied configuration once, synchronously in the calling thread.
+   * @returns True if there was nothing to revert or the revert succeeded. On failure the persistence is kept.
+   */
+  bool revert_configuration_now();
+
   /**
    * @brief Enumerate the available devices.
    * @return A list of devices.

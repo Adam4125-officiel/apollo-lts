@@ -11,6 +11,7 @@
 // local includes
 #include "confighttp.h"
 #include "display_device.h"
+#include "display_overrides.h"  // apollo-lts
 #include "entry_handler.h"
 #include "globals.h"
 #include "httpcommon.h"
@@ -201,7 +202,15 @@ int main(int argc, char *argv[]) {
   // Adding guard here first as it also performs recovery after crash,
   // otherwise people could theoretically end up without display output.
   // It also should be destroyed before forced shutdown to expedite the cleanup.
-  auto display_device_deinit_guard = display_device::init(platf::appdata() / "display_device.state", config::video);
+  // apollo-lts: if the global option is "disabled" but an app overrides it, don't let init() delete the
+  // persistence file: it may hold the topology to restore after a crash during such an app's session.
+  auto dd_init_video = config::video;
+  if (dd_init_video.dd.configuration_option == config::video_t::dd_t::config_option_e::disabled &&
+      display_overrides::apps_file_enables_display_config(config::stream.file_apps)) {
+    BOOST_LOG(info) << "An app overrides the display device configuration option; keeping display device persistence"sv;
+    dd_init_video.dd.configuration_option = config::video_t::dd_t::config_option_e::verify_only;
+  }
+  auto display_device_deinit_guard = display_device::init(platf::appdata() / "display_device.state", dd_init_video);
   if (!display_device_deinit_guard) {
     BOOST_LOG(error) << "Display device session failed to initialize"sv;
   }

@@ -833,6 +833,21 @@ namespace display_device {
     });
   }
 
+  // apollo-lts: synchronous single revert attempt (see display_device.h).
+  bool revert_configuration_now() {
+    std::lock_guard lock {DD_DATA.mutex};
+    if (!DD_DATA.sm_instance) {
+      // Platform is not supported, assume success.
+      return true;
+    }
+
+    return DD_DATA.sm_instance->execute([](auto &settings_iface, auto &stop_token) {
+      // Replaces any pending scheduled apply/revert.
+      stop_token.requestStop();
+      return settings_iface.revertSettings() == SettingsManagerInterface::RevertResult::Ok;
+    });
+  }
+
   EnumeratedDeviceList enumerate_devices() {
     std::lock_guard lock {DD_DATA.mutex};
     if (!DD_DATA.sm_instance) {

@@ -334,17 +334,34 @@ namespace proc {
       }
     }
 
-    display_device::configure_display(config::video, *launch_session);
+    // apollo-lts: apply the app's display device overrides on top of the global options.
+    const auto effective_video = display_overrides::apply_dd_overrides(config::video, _app.dd_overrides);
+    if (_app.dd_overrides.any()) {
+      BOOST_LOG(info) << "App ["sv << _app.name << "] display device overrides active: "sv << display_overrides::to_string(effective_video);
+    }
+    display_device::configure_display(effective_video, *launch_session);
+
+    // apollo-lts: when an app override turns off all other displays for a virtual display session, keep the
+    // persistence so the physical displays are restored explicitly in terminate() (docs/lts/DECISIONS.md).
+    dd_keep_persistence = launch_session->virtual_display && _app.dd_overrides.any() && display_overrides::deactivates_other_displays(effective_video);
+    if (dd_keep_persistence) {
+      BOOST_LOG(info) << "Keeping display device persistence: physical displays will be restored when the session ends"sv;
+    }
 
     // We should not preserve display state when using virtual display.
     // It is already handled by Windows properly.
-    if (this->virtual_display) {
+    if (this->virtual_display && !dd_keep_persistence) {  // apollo-lts: && !dd_keep_persistence
       display_device::reset_persistence();
     }
 
 #else
 
-    display_device::configure_display(config::video, *launch_session);
+    // apollo-lts: apply the app's display device overrides on top of the global options.
+    const auto effective_video = display_overrides::apply_dd_overrides(config::video, _app.dd_overrides);
+    if (_app.dd_overrides.any()) {
+      BOOST_LOG(info) << "App ["sv << _app.name << "] display device overrides active: "sv << display_overrides::to_string(effective_video);
+    }
+    display_device::configure_display(effective_video, *launch_session);
 
 #endif
 
@@ -496,7 +513,7 @@ namespace proc {
     _app_launch_time = std::chrono::steady_clock::now();
 
   #ifdef _WIN32
-    auto resetHDRThread = std::thread([this, enable_hdr = launch_session->enable_hdr]{
+    auto resetHDRThread = std::thread([this, enable_hdr = launch_session->enable_hdr, hdr_option = effective_video.dd.hdr_option]{  // apollo-lts: hdr_option
       // Windows doesn't seem to be able to set HDR correctly when a display is just connected / changed resolution,
       // so we have tooggle HDR for the virtual display manually after a delay.
       auto retryInterval = 200ms;
@@ -525,7 +542,7 @@ namespace proc {
 
       initial_hdr = VDISPLAY::getDisplayHDRByName(currentDisplayW.c_str());
 
-      if (config::video.dd.hdr_option == config::video_t::dd_t::hdr_option_e::automatic) {
+      if (hdr_option == config::video_t::dd_t::hdr_option_e::automatic) {  // apollo-lts: effective (per-app) option
         mode_changed_display = currentDisplay;
 
         // Try turn off HDR whatever
@@ -756,6 +773,16 @@ namespace proc {
       }
     }
 
+    // apollo-lts: restore the physical displays while the virtual display still exists, so the saved
+    // topology is valid and Windows is never left without an active display.
+    if (has_run && dd_keep_persistence) {
+      if (display_device::revert_configuration_now()) {
+        BOOST_LOG(info) << "Display device configuration reverted before removing the virtual display"sv;
+      } else {
+        BOOST_LOG(warning) << "Failed to revert display device configuration before removing the virtual display, will keep retrying"sv;
+      }
+    }
+
     bool used_virtual_display = vDisplayDriverStatus == VDISPLAY::DRIVER_STATUS::OK && _launch_session && _launch_session->virtual_display;
     if (used_virtual_display) {
       if (VDISPLAY::removeVirtualDisplay(_launch_session->display_guid)) {
@@ -770,7 +797,7 @@ namespace proc {
     // Only show the Stopped notification if we actually have an app to stop
     // Since terminate() is always run when a new app has started
     if (proc::proc.get_last_run_app_name().length() > 0 && has_run) {
-      if (used_virtual_display) {
+      if (used_virtual_display && !dd_keep_persistence) {  // apollo-lts: && !dd_keep_persistence
         display_device::reset_persistence();
       } else {
         display_device::revert_configuration();
@@ -802,6 +829,7 @@ namespace proc {
     mode_changed_display.clear();
     _launch_session.reset();
     virtual_display = false;
+    dd_keep_persistence = false;  // apollo-lts
     allow_client_commands = false;
 
     if (_saved_input_config) {
@@ -841,6 +869,11 @@ namespace proc {
 
   std::string proc_t::get_running_app_uuid() {
     return _app.uuid;
+  }
+
+  // apollo-lts: per-app display device overrides
+  config::video_t proc_t::get_effective_video_config() {
+    return display_overrides::apply_dd_overrides(config::video, _app.dd_overrides);
   }
 
   boost::process::environment proc_t::get_env() {
@@ -1361,6 +1394,10 @@ namespace proc {
           ctx.allow_client_commands = app_node.value("allow-client-commands", true);
           ctx.terminate_on_pause = app_node.value("terminate-on-pause", false);
           ctx.gamepad = app_node.value("gamepad", "");
+          // apollo-lts: per-app display device overrides (invalid values are logged and ignored)
+          if (app_node.contains("display-overrides")) {
+            ctx.dd_overrides = display_overrides::parse_dd_overrides(app_node["display-overrides"], name);
+          }
 
           // Calculate a unique application id.
           auto possible_ids = calculate_app_id(name, ctx.image_path, i++);

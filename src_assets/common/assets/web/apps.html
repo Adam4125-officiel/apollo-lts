@@ -409,6 +409,22 @@
           <input type="range" step="1" min="20" max="200" class="form-range" id="resolutionScaleFactor" v-model="editForm['scale-factor']"/>
           <div class="form-text">{{ $t('apps.resolution_scale_factor_desc') }}</div>
         </div>
+        <!-- apollo-lts: per-app display device overrides -->
+        <details class="mb-3 border rounded p-3" v-if="platform === 'windows'" :open="ddOpen">
+          <summary class="fw-bold">{{ $t('apps.display_overrides') }}</summary>
+          <div class="form-text mb-3">{{ $t('apps.display_overrides_desc') }}</div>
+          <div class="mb-3" v-for="field in ddFields" :key="field.key">
+            <label :for="'ddo-' + field.key" class="form-label">{{ $t(field.label) }}</label>
+            <select :id="'ddo-' + field.key" class="form-select" v-model="ddOverrides[field.key]">
+              <option value="">{{ $t('apps.display_overrides_use_global', { value: ddGlobalLabel(field) }) }}</option>
+              <option v-for="opt in field.options" :value="opt.value">{{ $t(opt.label) }}</option>
+            </select>
+            <input type="text" class="form-control monospace mt-2" :id="'ddo-' + field.manualKey"
+                   v-if="field.manualKey && ddOverrides[field.key] === 'manual'"
+                   v-model="ddOverrides[field.manualKey]" :placeholder="field.placeholder" />
+            <div class="form-text" v-if="field.manualKey && ddOverrides[field.key] === 'manual'">{{ $t(field.manualDesc) }}</div>
+          </div>
+        </details>
         <div class="env-hint alert alert-info overflow-auto">
           <div class="form-text">
             <h4>{{ $t('apps.env_vars_about') }}</h4>
@@ -551,6 +567,39 @@
     "gamepad": ""
   }
 
+  // apollo-lts: per-app display device overrides. Values are the sunshine.conf strings; "" = use global.
+  // Globals default as in config.html.
+  const ddFields = [
+    { key: 'configuration-option', conf: 'dd_configuration_option', def: 'disabled', label: 'config.dd_configuration_option',
+      options: [
+        { value: 'disabled', label: '_common.disabled' },
+        { value: 'verify_only', label: 'config.dd_config_verify_only' },
+        { value: 'ensure_active', label: 'config.dd_config_ensure_active' },
+        { value: 'ensure_primary', label: 'config.dd_config_ensure_primary' },
+        { value: 'ensure_only_display', label: 'config.dd_config_ensure_only_display' },
+      ] },
+    { key: 'resolution-option', conf: 'dd_resolution_option', def: 'auto', label: 'config.dd_resolution_option',
+      manualKey: 'manual-resolution', manualDesc: 'config.dd_resolution_option_manual_desc', placeholder: '2560x1440',
+      options: [
+        { value: 'disabled', label: 'config.dd_resolution_option_disabled' },
+        { value: 'auto', label: 'config.dd_resolution_option_auto' },
+        { value: 'manual', label: 'config.dd_resolution_option_manual' },
+      ] },
+    { key: 'refresh-rate-option', conf: 'dd_refresh_rate_option', def: 'auto', label: 'config.dd_refresh_rate_option',
+      manualKey: 'manual-refresh-rate', manualDesc: 'config.dd_refresh_rate_option_manual_desc', placeholder: '120',
+      options: [
+        { value: 'disabled', label: 'config.dd_refresh_rate_option_disabled' },
+        { value: 'auto', label: 'config.dd_refresh_rate_option_auto' },
+        { value: 'manual', label: 'config.dd_refresh_rate_option_manual' },
+      ] },
+    { key: 'hdr-option', conf: 'dd_hdr_option', def: 'auto', label: 'config.dd_hdr_option',
+      options: [
+        { value: 'disabled', label: 'config.dd_hdr_option_disabled' },
+        { value: 'auto', label: 'config.dd_hdr_option_auto' },
+      ] },
+  ];
+  const ddKeys = ['configuration-option', 'resolution-option', 'manual-resolution', 'refresh-rate-option', 'manual-refresh-rate', 'hdr-option'];
+
   const app = createApp({
     components: {
       Navbar,
@@ -571,7 +620,11 @@
         draggingApp: -1,
         hostName: "",
         hostUUID: "",
-        listReordered: false
+        listReordered: false,
+        ddFields,  // apollo-lts
+        ddOverrides: {},  // apollo-lts
+        ddOpen: false,  // apollo-lts
+        globalConfig: {}  // apollo-lts
       };
     },
     created() {
@@ -581,7 +634,10 @@
         credentials: 'include'
       })
         .then(r => r.json())
-        .then(r => this.platform = r.platform);
+        .then(r => {
+          this.platform = r.platform;
+          this.globalConfig = r;  // apollo-lts: for "Use global (currently: X)"
+        });
     },
     methods: {
       onDragStart(e, idx) {
@@ -696,6 +752,7 @@
       },
       newApp() {
         this.editForm = Object.assign({}, newApp);
+        this.loadDdOverrides();  // apollo-lts
         this.showEditForm = true;
       },
       launchApp(event, app) {
@@ -754,7 +811,50 @@
       },
       editApp(app) {
         this.editForm = Object.assign({}, newApp, JSON.parse(JSON.stringify(app)));
+        this.loadDdOverrides();  // apollo-lts
         this.showEditForm = true;
+      },
+      // apollo-lts: per-app display device overrides
+      loadDdOverrides() {
+        const src = this.editForm['display-overrides'];
+        const o = (src && typeof src === 'object' && !Array.isArray(src)) ? Object.assign({}, src) : {};
+        for (const k of ddKeys) {
+          o[k] = (o[k] === undefined || o[k] === null) ? '' : String(o[k]);
+        }
+        this.ddOverrides = o;
+        this.ddOpen = ddKeys.some(k => o[k]);
+      },
+      ddGlobalLabel(field) {
+        const value = this.globalConfig[field.conf] || field.def;
+        let text = value;
+        const opt = field.options.find(o => o.value === value);
+        if (opt) text = this.$t(opt.label);
+        if (value === 'manual' && field.manualKey) {
+          const manual = this.globalConfig['dd_' + field.manualKey.replace(/-/g, '_')];
+          if (manual) text += ` (${manual})`;
+        }
+        return text;
+      },
+      applyDdOverrides() {
+        // Keep unknown keys as they are; drop empty known keys; drop the object if nothing is left,
+        // so apps without overrides are saved exactly as before.
+        const o = Object.assign({}, this.ddOverrides);
+        for (const k of ddKeys) {
+          const v = typeof o[k] === 'string' ? o[k].trim() : o[k];
+          if (v === '' || v === undefined || v === null) {
+            delete o[k];
+          } else {
+            o[k] = v;
+          }
+        }
+        // A manual value is meaningless once the option is overridden to something other than "manual".
+        if (o['resolution-option'] && o['resolution-option'] !== 'manual') delete o['manual-resolution'];
+        if (o['refresh-rate-option'] && o['refresh-rate-option'] !== 'manual') delete o['manual-refresh-rate'];
+        if (Object.keys(o).length > 0) {
+          this.editForm['display-overrides'] = o;
+        } else {
+          delete this.editForm['display-overrides'];
+        }
       },
       exportLauncherFile(app) {
         const link = document.createElement('a');
@@ -921,6 +1021,7 @@
         delete this.editForm.id;
         delete this.editForm.launching;
         delete this.editForm.dragover;
+        if (this.platform === 'windows') this.applyDdOverrides();  // apollo-lts
         fetch("./api/apps", {
           credentials: 'include',
           headers: {

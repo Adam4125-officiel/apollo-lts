@@ -26,6 +26,7 @@
 
 // local includes
 #include "config.h"
+#include "display_overrides.h"  // apollo-lts
 #include "platform/common.h"
 #include "rtsp.h"
 #include "utility.h"
@@ -98,6 +99,7 @@ namespace proc {
     bool terminate_on_pause;
     int  scale_factor;
     std::chrono::seconds exit_timeout;
+    display_overrides::dd_overrides_t dd_overrides;  // apollo-lts: per-app display device overrides
   };
 
   class proc_t {
@@ -110,6 +112,9 @@ namespace proc {
     bool initial_hdr = false;
     bool virtual_display = false;
     bool allow_client_commands = false;
+    // apollo-lts: display-device persistence is kept for this session (virtual display + per-app
+    // ensure_only_display), so it must be reverted on terminate instead of being dropped.
+    bool dd_keep_persistence = false;
 
     proc_t(
       boost::process::v1::environment &&env,
@@ -139,6 +144,11 @@ namespace proc {
     void resume();
     void pause();
     void terminate(bool immediate = false, bool needs_refresh = true);
+
+    /**
+     * @brief apollo-lts: global video config with the running app's display device overrides applied.
+     */
+    config::video_t get_effective_video_config();
 
   private:
     int _app_id = 0;
