@@ -1414,7 +1414,8 @@ namespace confighttp {
    * On Windows, if running in a service, a special shutdown code is returned.
    */
   void quit(resp_https_t response, req_https_t request) {
-    if (!authenticate(response, request)) {
+    // apollo-lts: Apollo-only endpoint missed the content-type check of the GHSA-39hj-fxvw-758m CSRF fix.
+    if (!validateContentType(response, request, "application/json") || !authenticate(response, request)) {
       return;
     }
 
