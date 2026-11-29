@@ -456,11 +456,12 @@ namespace crypto {
 
     X509_set_pubkey(x509.get(), pkey.get());
 
-    // apollo-lts: OpenSSL 4 returns const X509_NAME*
-    auto name = const_cast<X509_NAME *>(X509_get_subject_name(x509.get()));
+    // apollo-lts: OpenSSL 4 returns const X509_NAME*; build the name separately instead of mutating it in place
+    X509_NAME *name = X509_NAME_new();
     X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (const std::uint8_t *) cn.data(), cn.size(), -1, 0);
-
-    X509_set_issuer_name(x509.get(), name);
+    X509_set_subject_name(x509.get(), name);  // copies
+    X509_set_issuer_name(x509.get(), name);  // copies
+    X509_NAME_free(name);
     X509_sign(x509.get(), pkey.get(), EVP_sha256());
 
     return {pem(x509), pem(pkey)};

@@ -8,8 +8,8 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 ### Added
 - Fork documentation (`CLAUDE.md`, `docs/lts/`).
 - GitHub Actions workflow `build-windows.yml`: MSYS2 UCRT64 build, NSIS installer + ZIP artifacts, draft release on
-  `v*-lts.*` tags.
-- `-lts` suffix on the version string (`cmake/prep/build_version.cmake`).
+  `v*` tags (`-rc.N` tags publish as pre-releases).
+- Own version line: `v1.0.0-rc.N` (untested by a human) → `v1.0.0` (owner-tested).
 
 ### Fixed (build only, needed for Windows CI on current MSYS2)
 - `cmake/dependencies/Boost_Sunshine.cmake`: accept a newer system Boost (MSYS2 has 1.92) instead of `EXACT` 1.89.

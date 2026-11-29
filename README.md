@@ -37,7 +37,7 @@ See [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md) for the current phase and
 1. Back up `C:\Program Files\Apollo\config` somewhere safe.
 2. Make sure you have another way to reach the PC if you normally connect through Apollo.
 3. Download the installer from this repo's Releases (or a CI artifact) and run it over your existing Apollo.
-4. Check the version in the web UI ends in `-lts.N`.
+4. Check the web UI shows a `1.x` version (Apollo is `0.4.x`). `-rc` builds are pre-releases not yet tested by a human; plain versions are tested end to end.
 
 **Rollback:** reinstall the official Apollo installer (v0.4.6) and restore your config backup if needed.
 

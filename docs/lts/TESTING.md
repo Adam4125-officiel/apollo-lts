@@ -16,7 +16,7 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
 ## A. Install & compatibility (every build)
 
 - [ ] A1. Installer runs over the existing Apollo with no errors. `ApolloService` is running afterwards.
-- [ ] A2. Web UI loads, the login works, and the version shows `-lts.N`.
+- [ ] A2. Web UI loads, the login works, and the version shows `1.x.y` (e.g. `1.0.0-rc.1`), not Apollo's `0.4.x`.
 - [ ] A3. All apps are still listed, with settings intact.
 - [ ] A4. Paired clients can still connect without re-pairing (test at least 2 devices).
 - [ ] A5. Per-client permissions still behave the same (a restricted client is still restricted).

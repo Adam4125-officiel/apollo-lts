@@ -71,12 +71,6 @@ else()
     endif()
 endif()
 
-# apollo-lts: every build of this fork carries an "-lts" suffix (CI passes e.g. 0.4.9-lts.1 via BUILD_VERSION)
-if(NOT PROJECT_VERSION MATCHES "-lts")
-    set(PROJECT_VERSION "${PROJECT_VERSION}-lts")
-    set(CMAKE_PROJECT_VERSION "${PROJECT_VERSION}")
-endif()
-
 # set date variables
 set(PROJECT_YEAR "1990")
 set(PROJECT_MONTH "01")
