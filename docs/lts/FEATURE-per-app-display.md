@@ -1,6 +1,7 @@
 # Feature spec: per-app display device overrides
 
-Status: **spec, not implemented.** Branch: `feat/per-app-display`.
+Status: **implemented (PR #3), not yet owner-tested** (`TESTING.md` section D). Branch: `feat/per-app-display`.
+See "Implementation notes" at the end for deviations and the open-question answers.
 
 ## Problem
 
@@ -135,3 +136,31 @@ can't hold overrides. **v1 decision:** users create their own app (e.g. "Virtual
 ## Upstreaming
 
 Keep the change self-contained so it can be offered to Apollo as a PR later (owner's decision).
+
+## Implementation notes (2026-11-29)
+
+Data model as specced, no new keys. Additional details:
+
+- Empty strings mean "use global" (the web UI never writes them; it drops empty fields and drops the whole
+  `display-overrides` object when nothing is set). `manual-refresh-rate` also accepts a JSON number. Unknown keys
+  inside `display-overrides` are logged and ignored, and kept when saving from the web UI.
+- Values are parsed strictly by `src/display_overrides.cpp` (own tables with the `sunshine.conf` strings): the
+  `config.cpp` mappers silently turn unknown values into `disabled`, which would hide typos.
+- The override section is shown on Windows only (display device options are Windows-only).
+
+Deviations from the plan:
+
+1. **Resume paths** (`nvhttp.cpp`, reconnecting to the running app) also use the effective config. Without this a
+   reconnect would apply the global options. They also re-apply for a virtual-display session whose persistence was
+   kept (DECISIONS #14).
+2. **Open question 1 resolved in code** rather than left to the hardware test: for a virtual-display session where
+   the app override makes the effective option `ensure_only_display`, persistence is kept and reverted synchronously
+   before the virtual display is removed (DECISIONS #10). Without overrides the upstream path is unchanged, so the
+   old global `ensure_only_display` + virtual display combination still relies on Windows, as in Apollo.
+3. **Open question 2:** startup no longer deletes the persistence file when the global option is `disabled` but an
+   app overrides `configuration-option` (DECISIONS #11).
+4. Small additions to upstream files beyond the plan: `display_device::revert_configuration_now()` (synchronous
+   revert), `proc_t::get_effective_video_config()`, `proc_t::dd_keep_persistence`.
+
+Open questions 3 and 4: no change needed (DECISIONS #12, #13).
+

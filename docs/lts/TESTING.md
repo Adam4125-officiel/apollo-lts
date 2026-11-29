@@ -49,6 +49,8 @@ Set the global options to `disabled`, give Desktop no overrides, and create "Vir
 - [ ] D5. An app with an invalid override value still launches, and the log shows a warning.
 - [ ] D6. Editing an app in the web UI keeps its `display-overrides`, and the UI shows "Use global" for unset
   fields.
+- [ ] D7. Disconnect without quitting (app keeps running), then reconnect: Desktop still leaves the second monitor
+  alone; Virtual Desktop turns the physical monitors off again.
 
 ## Rollback
 

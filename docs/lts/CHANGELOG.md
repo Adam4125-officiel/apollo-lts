@@ -10,6 +10,12 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 - GitHub Actions workflow `build-windows.yml`: MSYS2 UCRT64 build, NSIS installer + ZIP artifacts, draft release on
   `v*` tags (`-rc.N` tags publish as pre-releases).
 - Own version line: `v1.0.0-rc.N` (untested by a human) → `v1.0.0` (owner-tested).
+- **Per-app display device overrides** (`display-overrides` in `apps.json`, editor section in the web UI, en + fr):
+  each app can override `configuration-option`, `resolution-option`, `manual-resolution`, `refresh-rate-option`,
+  `manual-refresh-rate`, `hdr-option`. Absent overrides behave exactly as before. Invalid values are logged and
+  ignored. See `docs/lts/FEATURE-per-app-display.md`.
+- Virtual-display apps whose override deactivates the other displays restore the physical monitors explicitly when
+  the session ends (and after a crash/service restart), instead of relying on Windows (DECISIONS #10, #11).
 
 - CI builds and runs the unit tests (`test_sunshine`); four stale upstream test groups are excluded, see
   `BUILD-AND-RELEASE.md`.
