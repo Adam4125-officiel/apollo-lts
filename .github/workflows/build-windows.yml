@@ -5,13 +5,16 @@ on:
   push:
     branches: [master]
     tags: ['v*']
+  schedule:
+    - cron: '0 4 * * 1'  # Mondays 04:00 UTC: catch toolchain drift (MSYS2 is rolling) early
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-windows-${{ github.ref }}
+  # A scheduled run gets its own group, so a push to master does not cancel it (and vice versa).
+  group: build-windows-${{ github.ref }}${{ github.event_name == 'schedule' && '-schedule' || '' }}
   cancel-in-progress: true
 
 env:
@@ -112,6 +115,30 @@ jobs:
             build/cpack_artifacts/*.zip
             build/cpack_artifacts/SHA256SUMS.txt
           if-no-files-found: error
+
+  report-scheduled-failure:
+    if: failure() && github.event_name == 'schedule'
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Scheduled build failing"
+          num=$(gh issue list --state open --limit 5000 --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [[ -n "$num" ]]; then
+            gh issue comment "$num" --body "Scheduled build failed again: $RUN_URL"
+          else
+            gh issue create --title "$title" \
+              --body "The weekly scheduled Windows build failed: $RUN_URL (likely toolchain drift; see docs/lts/BUILD-AND-RELEASE.md). Close this issue once the build is green again."
+          fi
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
