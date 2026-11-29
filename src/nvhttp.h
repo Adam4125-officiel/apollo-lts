@@ -9,6 +9,9 @@
 #include <string>
 #include <chrono>
 #include <list>
+#include <cstddef>  // apollo-lts
+#include <string_view>  // apollo-lts
+#include <vector>  // apollo-lts
 
 // lib includes
 #include <boost/property_tree/ptree.hpp>
@@ -119,13 +122,47 @@ namespace nvhttp {
         std::shared_ptr<typename SimpleWeb::ServerBase<SunshineHTTPS>::Response>>
         response;
       std::string salt = {};
+      // apollo-lts: GHSA-36ff-frg7-492f, bind operator PIN approval to one pending request.
+      std::string id = {};  ///< Unguessable identifier used by the Web UI to approve this session.
+      std::string address = {};  ///< Network address from which the pairing request originated.
+      std::chrono::steady_clock::time_point expires_at = std::chrono::steady_clock::time_point::max();  ///< Deadline for completing this pairing session.
     } async_insert_pin;
 
     /**
      * @brief used as a security measure to prevent out of order calls
      */
     PAIR_PHASE last_phase = PAIR_PHASE::NONE;
+
+    bool failed = false;  ///< apollo-lts: protocol validation failed and the session must be removed.
   };
+
+  // apollo-lts: pending pairing sessions (backport of Sunshine ccf97e38, GHSA-36ff-frg7-492f).
+  constexpr std::size_t MAX_PENDING_PAIRING_SESSIONS = 32;
+  constexpr std::size_t PAIRING_ID_SIZE = 32;
+  constexpr std::size_t MAX_PAIRING_CLIENT_NAME_SIZE = 128;
+  constexpr auto PAIRING_SESSION_TIMEOUT = std::chrono::minutes {5};
+
+  /**
+   * @brief A pairing request waiting for operator approval.
+   */
+  struct pending_pairing_t {
+    std::string id;  ///< Unguessable approval identifier.
+    std::string name;  ///< Untrusted device name reported by the pairing client.
+    std::string address;  ///< Network address from which the request originated.
+  };
+
+  enum class pair_session_insert_e {
+    ADDED,  ///< The session was inserted successfully.
+    ALREADY_EXISTS,  ///< A session with the same client unique ID is already active.
+    FULL  ///< The bounded session store has reached its limit.
+  };
+
+  bool is_valid_pairing_id(std::string_view pairing_id);
+  bool is_valid_pairing_pin(std::string_view pin);
+  pair_session_insert_e insert_pair_session(pair_session_t sess, std::string &pairing_id);
+  void expire_pair_sessions(std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());
+  std::vector<pending_pairing_t> get_pending_pairings();
+  bool cancel_pairing(std::string_view pairing_id);
 
   /**
    * @brief removes the temporary pairing session
@@ -186,14 +223,15 @@ namespace nvhttp {
 
   /**
    * @brief Compare the user supplied pin to the Moonlight pin.
+   * @param pairing_id Identifier of the pending pairing request to approve (see get_pending_pairings()).
    * @param pin The user supplied pin.
    * @param name The user supplied name.
    * @return `true` if the pin is correct, `false` otherwise.
    * @examples
-   * bool pin_status = nvhttp::pin("1234", "laptop");
+   * bool pin_status = nvhttp::pin(pairing_id, "1234", "laptop");
    * @examples_end
    */
-  bool pin(std::string pin, std::string name);
+  bool pin(std::string_view pairing_id, std::string pin, std::string name);  // apollo-lts: pairing_id (GHSA-36ff-frg7-492f)
 
   std::string request_otp(const std::string& passphrase, const std::string& deviceName);
 

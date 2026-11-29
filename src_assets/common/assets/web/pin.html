@@ -29,9 +29,16 @@
     </ul>
     <form v-if="currentTab === '#PIN'" class="form d-flex flex-column align-items-center" id="form" @submit.prevent="registerDevice">
       <div class="card flex-column d-flex p-4 mb-4">
+        <!-- apollo-lts: GHSA-36ff-frg7-492f, the PIN is sent for one selected pending request -->
+        <select v-if="pendingPairings.length" v-model="selectedPairing" class="form-select" :aria-label="$t('pin.select_pairing')" required>
+          <option value="" disabled>{{ $t('pin.select_pairing') }}</option>
+          <option v-for="p in pendingPairings" :key="p.id" :value="p.id">{{ p.name || $t('pin.unknown_device') }} ({{ p.address || $t('pin.unknown_address') }})</option>
+        </select>
+        <div v-else class="alert alert-info mb-0">{{ $t('pin.no_pending_pairings') }}</div>
         <input type="text" pattern="\d*" :placeholder="`${$t('navbar.pin')}`" autofocus id="pin-input" class="form-control mt-2" required />
         <input type="text" :placeholder="`${$t('pin.device_name')}`" id="name-input" class="form-control my-4" />
-        <button class="btn btn-primary">{{ $t('pin.send') }}</button>
+        <button class="btn btn-primary" :disabled="!selectedPairing">{{ $t('pin.send') }}</button>
+        <button v-if="pendingPairings.length" type="button" class="btn btn-outline-danger mt-2" :disabled="!selectedPairing" @click="cancelPairing">{{ $t('pin.cancel_pairing') }}</button>
       </div>
       <div id="status"></div>
     </form>
@@ -368,6 +375,8 @@
       hostName: '',
       permissionGroups,
       clients: [],
+      pendingPairings: [],  // apollo-lts: GHSA-36ff-frg7-492f
+      selectedPairing: '',
       showApplyMessage: false,
       unpairAllPressed: false,
       unpairAllStatus: null
@@ -396,6 +405,12 @@
     },
     created() {
       this.refreshClients();
+      // apollo-lts: GHSA-36ff-frg7-492f, poll the pairing requests waiting for a PIN
+      this.refreshPendingPairings();
+      this.pendingPairingsTimer = setInterval(() => this.refreshPendingPairings(), 2000);
+    },
+    beforeUnmount() {
+      clearInterval(this.pendingPairingsTimer);
     },
     methods: {
       switchTab(currentTab) {
@@ -415,11 +430,40 @@
         this.editingHost = false;
         saveHostCache(this, true);
       },
+      refreshPendingPairings() {
+        if (this.currentTab !== '#PIN') return;
+        fetch("./api/pin", { credentials: 'include' })
+          .then((response) => response.json())
+          .then((response) => {
+            this.pendingPairings = response.pairings || [];
+            if (!this.pendingPairings.some((p) => p.id === this.selectedPairing)) {
+              // Preselect only when there is no ambiguity.
+              this.selectedPairing = this.pendingPairings.length === 1 ? this.pendingPairings[0].id : '';
+            }
+          })
+          .catch(() => {});
+      },
+      cancelPairing() {
+        if (!this.selectedPairing) return;
+        fetch("./api/pin", {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          method: 'DELETE',
+          body: JSON.stringify({ pairing_id: this.selectedPairing })
+        }).finally(() => {
+          this.selectedPairing = '';
+          this.refreshPendingPairings();
+        });
+      },
       registerDevice(e) {
+        if (!this.selectedPairing) {
+          alert(this.i18n.t('pin.select_pairing_required'));
+          return;
+        }
         let pin = document.querySelector("#pin-input").value;
         let name = document.querySelector("#name-input").value;
         document.querySelector("#status").innerHTML = "";
-        let b = JSON.stringify({pin: pin, name: name});
+        let b = JSON.stringify({pin: pin, name: name, pairing_id: this.selectedPairing});
         fetch("./api/pin", {
           credentials: 'include',
           headers: {
@@ -436,6 +480,7 @@
               ).innerHTML = `<div class="alert alert-success" role="alert">${this.i18n.t('pin.pair_success')}</div>`;
               document.querySelector("#pin-input").value = "";
               document.querySelector("#name-input").value = "";
+              this.selectedPairing = '';
 
               setTimeout(() => this.refreshClients(), 1000);
 
