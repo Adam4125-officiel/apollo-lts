@@ -420,6 +420,12 @@ namespace system_tray {
   }
 
   // apollo-lts: auto-update notifications and menu item
+  // The tray library keeps the last non-null notification callback, so a later balloon from another
+  // update_tray_*() function would still call ours when clicked. The callback checks that the balloon on screen
+  // is still the update balloon (same title pointer) before installing.
+  static std::string update_note_title;
+  static std::string update_note_text;
+
   static struct tray_menu *find_update_menu_item() {
     // Stop at the first terminator, so a menu truncated by hide_tray_controls stays truncated.
     for (auto *m = tray.menu; m; ++m) {
@@ -438,8 +444,6 @@ namespace system_tray {
       return;
     }
     static std::string menu_text;
-    static std::string note_title;
-    static std::string note_text;
     menu_text = "Update now (" + version + ")";
     if (auto *item = find_update_menu_item()) {
       item->text = menu_text.c_str();
@@ -453,16 +457,20 @@ namespace system_tray {
       return;
     }
     if (notify == 2) {
-      note_title = "Apollo update ready";
-      note_text = "apollo-lts " + version + " installs on next restart or when you step away. Click to update now.";
+      update_note_title = "Apollo update ready";
+      update_note_text = "apollo-lts " + version + " installs on next restart or when you step away. Click to update now.";
     } else {
-      note_title = "apollo-lts " + version + " is ready";
-      note_text = "Click to update now.";
+      update_note_title = "apollo-lts " + version + " is ready";
+      update_note_text = "Click to update now.";
     }
-    tray.notification_title = note_title.c_str();
-    tray.notification_text = note_text.c_str();
+    tray.notification_title = update_note_title.c_str();
+    tray.notification_text = update_note_text.c_str();
     tray.notification_icon = TRAY_ICON;
     tray.notification_cb = []() {
+      if (tray.notification_title != update_note_title.c_str()) {
+        BOOST_LOG(info) << "Updater: ignoring a click on a stale notification callback"sv;
+        return;
+      }
       updater::tray_install_now();
     };
     tray_update(&tray);

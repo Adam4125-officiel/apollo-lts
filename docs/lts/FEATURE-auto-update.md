@@ -172,7 +172,7 @@ channel=<stable|rc>
 - **Download + verify** right away (enabled mode only); `.part` file renamed only after the hash and signature pass.
   Then the tray shows "apollo-lts X is ready. Click to update now." and the "Update now (X)" menu item.
 - **Rollback copy:** before anything is installed, the updater downloads and verifies the release of the **running**
-  version. No verified rollback copy → no automatic install (DECISIONS #22). So dev/CI builds
+  version (found in the release list, or by `GET /releases/tags/v<version>` if it is older than the first page). No verified rollback copy → no automatic install (DECISIONS #22). So dev/CI builds
   (`1.0.0-dev.0-g…`) only report updates, never install them.
 - **Safe moment** (`policy.cpp`): never while a stream is active or an app runs. Startup window: a countdown may start
   45–120 s after start if no client connected since start (at most 2 tries). Idle: 30+ min without local
@@ -189,12 +189,17 @@ channel=<stable|rc>
   both SHA-256s again, deletes `applied.txt`, runs `Apollo.exe /S` (the installer backs up `config/` itself, keeping
   the newest 5 backups), then waits up to 5 min for `ApolloService` running + `applied.txt` = new version + the web UI
   port accepting TCP connections. Failure → append the version to `bad-versions.txt`, reinstall the rollback copy
-  silently, wait for it to be healthy. If the installer itself aborts and the old version comes back healthy, nothing
+  silently, wait for it to be healthy. An installer that runs longer than 15 min is killed and counts as a failure;
+  on every outcome other than success the helper starts `ApolloService` as a last resort if it isn't running. If the installer itself aborts and the old version comes back healthy, nothing
   is marked bad; the service retries, and marks the version bad after 2 failed attempts (DECISIONS #25).
 - **Health marker:** every start writes its version to `applied.txt` after 30 s (only if the updates dir exists).
 - **"Update now":** tray notification click or menu item, or the web UI button (`POST /api/update/install`,
   content-type and auth checked like other POSTs). If a stream is active: web UI `confirm()` / tray Yes/No dialog in
   the console session (`WTSSendMessageW`, 2 min timeout = No). The request carries no version or path.
+- **Tray click guard:** the tray library keeps the last notification callback, so the update callback only installs if
+  the update balloon is still the current one (clicks on later "Client connected"-style balloons are ignored).
+- **Offline install:** if the pre-install re-check fails, the pending update is still dropped when it no longer fits
+  the channel (e.g. switched from `rc` to `stable`) or is in `bad-versions.txt`.
 - **Reminder:** a pending update waiting 3+ days shows "Apollo update ready, installs on next restart or when you step
   away" (then every 3 days).
 - **Modes:** `disabled` = no check at all (only the health marker); `notify` = check and show "Update X available" in
@@ -246,3 +251,5 @@ If both keys are lost, hosts must be updated by hand once (install a build with 
 - Gamepad-only input doesn't reset the idle timer. The full-screen check covers most games; a windowed game played
   only with a controller could still look idle after 30 min.
 - `notify` mode relies on the web UI card; there is no tray notification for it.
+- The helper is PowerShell run as SYSTEM: an `AllSigned` machine policy would block it and Defender might flag it.
+  Both fail safe (nothing installed), but then updates stop until resolved.

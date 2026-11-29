@@ -74,17 +74,22 @@ Set the global options to `disabled`, give Desktop no overrides, and create "Vir
 Hardware described generically; scrub logs before sharing them. Updater lines in the Apollo log start with
 `Updater:`; the helper writes `%ProgramData%\apollo-lts\updates\helper.log`.
 
+Test releases for U2/U4 must use an **rc-shaped tag above the installed version** (e.g. `v1.0.0-rc.90`): the updater
+ignores any other tag shape, so a tag like `v1.0.0-test` would be ignored rather than rejected and prove nothing. Every
+host on the `rc` channel sees these test releases, and the next real RC must be numbered above them. Delete them
+afterwards.
+
 - [ ] U1. With rc.2 installed, set `update_channel = rc` (web UI → General), restart Apollo. When rc.3 is published
   (owner approves the `sign` job), the host downloads it (log: "downloaded and verified"), shows the tray notification
   "apollo-lts 1.0.0-rc.3 is ready", and installs it at the next safe moment (startup or 30 min idle) or via
   "Update now" (tray menu, notification click, or the web UI button). Afterwards the web UI shows rc.3; config, apps
   and pairings are unchanged; a new `config-backup-*` exists and at most 5 are kept.
-- [ ] U2. A release whose `Apollo.exe` or `Apollo.exe.sig` doesn't match (Claude prepares one on a throwaway tag;
-  the owner approves it) is rejected: log "rejected: …", nothing installed, the current version keeps running.
+- [ ] U2. A release whose `Apollo.exe` or `Apollo.exe.sig` doesn't match (Claude prepares one on an rc-shaped test
+  tag, see above; the owner approves it) is rejected: log "rejected: …", nothing installed, the current version keeps running.
 - [ ] U3. While a client streams, nothing installs (wait past 30 min). Using "Update now" during a stream asks
   "A stream is active and will disconnect. Update anyway?" (tray: Yes/No dialog; web UI: confirm); "No" changes
   nothing. After the stream ends and the PC is left alone for 30+ min, the update installs.
-- [ ] U4. Rollback: a deliberately broken test build (Claude prepares it on a throwaway tag) is installed, fails the
+- [ ] U4. Rollback: a deliberately broken test build (Claude prepares it on an rc-shaped test tag) is installed, fails the
   health check, and the previous version is reinstalled automatically within ~10 min; the broken version is listed in
   `bad-versions.txt` and is not retried; a newer good release still installs.
 - [ ] U5. `auto_update = disabled`: no `Updater:` checks in the log, nothing downloaded. `auto_update = notify`: the

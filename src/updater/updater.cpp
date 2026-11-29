@@ -462,6 +462,15 @@ namespace updater {
         }
         auto c = find_release(releases, *current_);
         if (!c) {
+          // Not on the first page of the list (older release): ask for that tag directly.
+          const auto url = "https://api.github.com/repos/"s + std::string(UPDATE_REPO) + "/releases/tags/v" + current_->text;
+          if (auto r = http::get(url, 2ull * 1024 * 1024, true); r.ok) {
+            if (auto one = parse_releases_json("[" + r.body + "]")) {
+              c = find_release(*one, *current_);
+            }
+          }
+        }
+        if (!c) {
           BOOST_LOG(warning) << "Updater: no published release for the running version "sv << current_->text << "; can't keep a rollback copy, so updates won't be installed automatically"sv;
           set_result("No rollback copy: release " + current_->text + " not found; updates not installed");
           return false;
@@ -474,6 +483,21 @@ namespace updater {
           s.rollback = *ref;
         });
         return true;
+      }
+
+      /// The pending update is still allowed without asking the network: newer than us, on our channel, not bad.
+      bool pending_allowed_offline() {
+        if (!state_.pending) {
+          return false;
+        }
+        auto pv = parse_release_version(state_.pending->version);
+        if (!pv || compare(*pv, *current_) <= 0) {
+          return false;
+        }
+        if (channel_ == channel_e::stable && pv->is_prerelease()) {
+          return false;
+        }
+        return !load_bad().contains(pv->text);
       }
 
       void discard_pending(const std::string &why) {
@@ -569,6 +593,12 @@ namespace updater {
           if (!sleep_for(1s)) {
             return false;
           }
+          {
+            std::lock_guard lg {mutex_};
+            if (install_requested_) {
+              return false;  // "update now" clicked: the main loop takes the manual path
+            }
+          }
           const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - begin);
           if (!countdown_may_continue(sample(), elapsed)) {
             BOOST_LOG(info) << "Updater: install postponed (activity detected)"sv;
@@ -595,6 +625,10 @@ namespace updater {
             return false;
           }
         } else {
+          if (!pending_allowed_offline()) {
+            discard_pending("not eligible any more (channel or bad list)");
+            return false;
+          }
           BOOST_LOG(info) << "Updater: re-check failed; installing the already verified "sv << state_.pending->version << " anyway"sv;
         }
         if (!state_.rollback || state_.rollback->version != current_->text) {
@@ -811,9 +845,8 @@ namespace updater {
         if (mode_ != mode_e::enabled || !auto_install_ok()) {
           discard_pending("auto-install is off");
         } else if (state_.pending) {
-          auto pv = parse_release_version(state_.pending->version);
-          if (!pv || compare(*pv, *current_) <= 0) {
-            discard_pending("already installed");
+          if (!pending_allowed_offline()) {
+            discard_pending("already installed, wrong channel or marked bad");
           } else {
             tray_ready(state_.pending->version, 0);  // menu item only, no balloon on every restart
           }

@@ -42,8 +42,22 @@ function HashOk([string]$path, [string]$expected) {
 }
 function RunInstaller([string]$path) {
   $p = Start-Process -FilePath $path -ArgumentList '/S' -PassThru -WindowStyle Hidden
-  $p.WaitForExit()
+  # Never wait forever: the service is already stopped while the installer runs.
+  if (-not $p.WaitForExit(15 * 60 * 1000)) {
+    Log "installer $path did not finish within 15 min; killing it"
+    try { $p.Kill() } catch { }
+    return -1
+  }
   return $p.ExitCode
+}
+function EnsureServiceRunning() {
+  try {
+    $svc = Get-Service -Name $ServiceName -ErrorAction Stop
+    if ($svc.Status -ne 'Running') {
+      Log "last resort: starting $ServiceName"
+      Start-Service -Name $ServiceName -ErrorAction SilentlyContinue
+    }
+  } catch { Log ("last resort: cannot start ${ServiceName}: " + $_) }
 }
 function Healthy([string]$version, [int]$minutes) {
   $deadline = (Get-Date).AddMinutes($minutes)
@@ -83,25 +97,29 @@ try {
     # The installer aborted before changing anything (e.g. config backup failed) and the old version is back.
     Log "installer aborted; $RollbackVersion is still installed and healthy"
     Result "aborted $NewVersion installer-exit-$code"
+    EnsureServiceRunning
     exit 1
   }
 
   Log "$NewVersion failed the health check; marking it bad and reinstalling $RollbackVersion"
   Add-Content -LiteralPath $BadFile -Value $NewVersion -Encoding ASCII
-  if (-not (HashOk $RollbackInstaller $RollbackSha256)) { Log 'rollback installer changed on disk; cannot roll back'; Result "rollback-failed $NewVersion hash"; exit 2 }
+  if (-not (HashOk $RollbackInstaller $RollbackSha256)) { Log 'rollback installer changed on disk; cannot roll back'; Result "rollback-failed $NewVersion hash"; EnsureServiceRunning; exit 2 }
   $code = RunInstaller $RollbackInstaller
   Log "rollback installer exited with code $code"
   if (Healthy $RollbackVersion 5) {
     Log "rolled back to $RollbackVersion"
     Result "rolled-back $NewVersion"
+    EnsureServiceRunning
     exit 3
   }
   Log "rollback to $RollbackVersion did not come back healthy; manual action needed"
   Result "rollback-failed $NewVersion unhealthy"
+  EnsureServiceRunning
   exit 4
 } catch {
   Log ("unexpected error: " + $_)
   Result "error $NewVersion"
+  EnsureServiceRunning
   exit 5
 }
 )PS1";
