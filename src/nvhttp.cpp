@@ -8,6 +8,7 @@
 // standard includes
 #include <filesystem>
 #include <format>
+#include <mutex>  // apollo-lts
 #include <string>
 #include <utility>
 #include <string>
@@ -60,6 +61,7 @@ namespace nvhttp {
   struct pair_session_t;
 
   crypto::cert_chain_t cert_chain;
+  std::mutex cert_chain_mutex;  // apollo-lts: serializes cert_chain rebuilds and TLS client verification (GHSA-6jvv-jqr7-m6m3)
   static std::string one_time_pin;
   static std::string otp_passphrase;
   static std::string otp_device_name;
@@ -357,9 +359,12 @@ namespace nvhttp {
     }
 
     // Clear any existing certificate chain and add the imported certificates.
-    cert_chain.clear();
-    for (auto &named_cert : client.named_devices) {
-      cert_chain.add(named_cert);
+    {
+      std::lock_guard lock {cert_chain_mutex};  // apollo-lts
+      cert_chain.clear();
+      for (auto &named_cert : client.named_devices) {
+        cert_chain.add(named_cert);
+      }
     }
 
     client_root = client;
@@ -1686,7 +1691,11 @@ namespace nvhttp {
 
       });
 
-      auto err_str = cert_chain.verify(x509.get(), named_cert_p);
+      const char *err_str;
+      {
+        std::lock_guard lock {cert_chain_mutex};  // apollo-lts
+        err_str = cert_chain.verify(x509.get(), named_cert_p);
+      }
       if (err_str) {
         BOOST_LOG(warning) << "SSL Verification error :: "sv << err_str;
         return verified;
@@ -1786,7 +1795,10 @@ namespace nvhttp {
   erase_all_clients() {
     client_t client;
     client_root = client;
-    cert_chain.clear();
+    {
+      std::lock_guard lock {cert_chain_mutex};  // apollo-lts
+      cert_chain.clear();
+    }
     save_state();
     load_state();
   }

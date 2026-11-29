@@ -70,8 +70,16 @@ namespace crypto {
       auto err = X509_verify_cert(_cert_ctx.get());
 
       if (err == 1) {
-        named_cert_out = named_cert_p;
-        return nullptr;
+        // apollo-lts: only accept the exact paired certificate, not any certificate that chains to it.
+        // Backport of Sunshine 4d768847 (GHSA-6jvv-jqr7-m6m3).
+        auto paired_cert = x509(named_cert_p->cert);
+        if (paired_cert && X509_cmp(paired_cert.get(), cert) == 0) {
+          named_cert_out = named_cert_p;
+          return nullptr;
+        }
+
+        err_code = X509_V_ERR_CERT_REJECTED;
+        continue;
       }
 
       err_code = X509_STORE_CTX_get_error(_cert_ctx.get());
@@ -81,7 +89,7 @@ namespace crypto {
       }
     }
 
-    return X509_verify_cert_error_string(err_code);
+    return err_code == 0 ? "Client certificate identity is not paired" : X509_verify_cert_error_string(err_code);  // apollo-lts
   }
 
   namespace cipher {
