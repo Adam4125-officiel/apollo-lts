@@ -140,24 +140,100 @@ jobs:
               --body "The weekly scheduled Windows build failed: $RUN_URL (likely toolchain drift; see docs/lts/BUILD-AND-RELEASE.md). Close this issue once the build is green again."
           fi
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build]
+  # apollo-lts: self-test of the release signing script with throwaway keys. Runs on every event, uses no secrets.
+  sign-selftest:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/lts
+      - name: Self-test sign-release.sh
+        run: |
+          openssl version
+          scripts/lts/test-sign-release.sh
+
+  # apollo-lts: release pipeline (docs/lts/FEATURE-auto-update.md). Tags only:
+  # build (no secrets) -> sign (environment `release`: waits for the owner's approval, reads UPDATE_SIGNING_KEY)
+  # -> publish. Non-tag runs skip these jobs, so they never touch the environment or its secret.
+  sign:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, sign-selftest]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/lts
+            src/update_pubkeys.h
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: apollo-lts-windows
           path: dist
+      - name: Sign the installer
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # The artifact must be the one this run built and checksummed. Nothing from it is executed.
+          (cd dist && grep ' [ *]Apollo.exe$' SHA256SUMS.txt | sha256sum -c -)
+          primary=$(grep -oE 'UPDATE_PUBKEY_PRIMARY_HEX = "[0-9a-f]{64}"' src/update_pubkeys.h | grep -oE '[0-9a-f]{64}')
+          [[ -n "$UPDATE_SIGNING_KEY" ]] || { echo "UPDATE_SIGNING_KEY is empty"; exit 1; }
+          # The key only goes through stdin into the script's private temp dir (umask 077, removed on exit).
+          printf '%s\n' "$UPDATE_SIGNING_KEY" | scripts/lts/sign-release.sh sign --key - \
+            --installer dist/Apollo.exe --version "$version" --expect-pubkey "$primary" --out Apollo.exe.sig
+          scripts/lts/sign-release.sh verify --pubkey "$primary" --installer dist/Apollo.exe --version "$version" --sig Apollo.exe.sig
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apollo-lts-signature
+          path: Apollo.exe.sig
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/lts
+            src/update_pubkeys.h
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apollo-lts-windows
+          path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apollo-lts-signature
+          path: dist
+      - name: Verify the signature before publishing
+        run: |
+          set -euo pipefail
+          keys=$(grep -oE '_HEX = "[0-9a-f]{64}"' src/update_pubkeys.h | grep -oE '[0-9a-f]{64}' | sed 's/^/--pubkey /' | tr '\n' ' ')
+          # shellcheck disable=SC2086
+          scripts/lts/sign-release.sh verify $keys --installer dist/Apollo.exe --version "${GITHUB_REF_NAME#v}" --sig dist/Apollo.exe.sig
+          ls -la dist
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}  # vX.Y.Z-rc.N = pre-release; vX.Y.Z = stable (owner-tested)
           name: ${{ github.ref_name }}
           body: |
-            Unofficial apollo-lts build. **Unsigned** (no code-signing certificate): Windows SmartScreen will warn.
+            Unofficial apollo-lts build. **No Authenticode signature** (no code-signing certificate): Windows SmartScreen
+            will warn on manual installs, and Defender may flag it. `Apollo.exe.sig` is the Ed25519 signature the built-in
+            auto-updater verifies (see docs/lts/FEATURE-auto-update.md).
             Back up `C:\Program Files\Apollo\config` and keep another way into the PC before installing.
             See docs/lts/TESTING.md.
           files: dist/*
