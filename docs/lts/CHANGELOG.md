@@ -16,8 +16,6 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 ### Changed
 - Security tracker: added four 2024 Sunshine advisories that were missing (jqph-8cp5-g874, r3rw-mx4q-7vfp,
   v8gw-jw28-v55m, 6rg7-7m3w-w5wc). All fixes are already in Apollo (verified in code); no code change.
-
-### Changed
 - French web UI: translated the strings the fork introduced or relies on (pairing request selection on the PIN page,
   a missing label in the per-app display section) and reworded a few in the per-app section and update notice.
 
