@@ -5,7 +5,7 @@ Update the status column in every PR that moves a phase forward.
 | Phase | Goal | Done when | Status |
 |---|---|---|---|
 | 0. Bootstrap | Repo created with Apollo history, remotes, these docs, CLAUDE.md | Repo public, docs on `master` | done (2026-11-29) |
-| 1. CI | Windows build workflow producing installer and portable zip from unmodified Apollo master (plus `-lts` version suffix) | Green CI run with downloadable artifacts | not started |
+| 1. CI | Windows build workflow producing installer and portable zip from unmodified Apollo master (plus `-lts` version suffix) | Green CI run with downloadable artifacts | CI green on PR #1 (build + artifacts); unit tests not yet in CI; awaiting merge |
 | 1b. First owner test | Owner installs the phase 1 build over Apollo 0.4.6 and runs `TESTING.md` sections A and S | Checklist passed; this already ships the 2026-05 critical fix | not started |
 | 2. Security backports | Port the 2026-09 advisories and confirm the older ones (`SECURITY-BACKPORTS.md`) | All rows `ported` or `n/a` with reasons | not started |
 | 3. Per-app display feature | Implement `FEATURE-per-app-display.md`, resolve its open questions | Unit tests green; owner passes `TESTING.md` section D | not started |

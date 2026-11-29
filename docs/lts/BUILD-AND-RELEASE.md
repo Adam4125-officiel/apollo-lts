@@ -49,3 +49,16 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
 3. Owner OKs the tag → tag → CI produces a draft release.
 4. Owner installs the build and runs `TESTING.md`.
 5. Owner publishes the release (or asks Claude to, explicitly).
+
+## Learned in phase 1 (2026-11-29)
+
+- First green run: 4th attempt (3 failures, each a real source/toolchain issue, see CHANGELOG "Fixed").
+- MSYS2 now ships Boost 1.92 and OpenSSL 4; upstream expects Boost 1.89 EXACT and OpenSSL 3 headers. Fixed minimally
+  in-tree. Rolling MSYS2 means future breakage is likely; consider pinning if it recurs.
+- Build is ~10 min on `windows-2022`. Artifacts: `Apollo.exe` (NSIS), `Apollo.zip`, `SHA256SUMS.txt`, in one artifact
+  `apollo-lts-windows` (~38 MB). Non-tag builds use version `0.4.9-lts.0-g<sha>`; tag builds use the tag.
+- **Unit tests are not in CI.** `tests/unit/test_http_pairing.cpp` does not compile against `src/nvhttp.h`
+  (`clientpairingsecret` signature changed; tests still pass an `add_cert` queue). Follow-up: fix the tests, then
+  re-add a `build-tests` job (`-DBUILD_TESTS=ON`, `ninja test_sunshine`, run `tests/test_sunshine.exe`, skipping any
+  GPU/display tests).
+- The `release` job is untested (needs a tag, which requires owner OK).
