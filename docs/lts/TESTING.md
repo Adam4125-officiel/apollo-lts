@@ -1,0 +1,59 @@
+# Manual test checklist (owner's Windows PC)
+
+Claude can't run these. The owner runs them after installing a build. Record results in the PR or release notes,
+without personal data.
+
+**Reference setup:** Windows 11 Pro, NVIDIA GPU, 2 physical monitors (primary 2560x1440 at a high refresh rate,
+plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously installed. Clients: Android phone
+(Artemis/Moonlight), PCs (Moonlight), handheld.
+
+## Before installing
+
+- [ ] Another way to reach the PC is available (not only Apollo).
+- [ ] `C:\Program Files\Apollo\config` copied to a backup folder.
+- [ ] The official Apollo 0.4.6 installer is downloaded for rollback.
+
+## A. Install & compatibility (every build)
+
+- [ ] A1. Installer runs over the existing Apollo with no errors. `ApolloService` is running afterwards.
+- [ ] A2. Web UI loads, the login works, and the version shows `-lts.N`.
+- [ ] A3. All apps are still listed, with settings intact.
+- [ ] A4. Paired clients can still connect without re-pairing (test at least 2 devices).
+- [ ] A5. Per-client permissions still behave the same (a restricted client is still restricted).
+- [ ] A6. Desktop stream: video, audio, mouse/keyboard, gamepad work.
+- [ ] A7. A game launches and streams; quitting from the client ends the session cleanly.
+- [ ] A8. Built-in "Virtual Display" entry still works (virtual display created at client resolution, removed after).
+- [ ] A9. Clipboard sync and server commands still work from Artemis (if used).
+- [ ] A10. HDR client: the stream starts in HDR when requested, and the monitor's HDR state is restored afterwards.
+
+## S. Security build smoke tests
+
+- [ ] S1. Pairing a new device with PIN works, and with OTP works.
+- [ ] S2. Unpairing a device blocks it immediately, without restarting the service.
+- [ ] S3. Text input from client (including emoji / non-Latin characters) works and doesn't crash the host.
+- [ ] S4. After a long session (30+ min) the service is still running (no crash in the log).
+
+## D. Per-app display overrides (feature builds)
+
+Set the global options to `disabled`, give Desktop no overrides, and create "Virtual Desktop" with
+`virtual-display: true` and `configuration-option: ensure_only_display`.
+
+- [ ] D1. Desktop: second monitor stays on; primary keeps its native resolution and refresh rate during the stream.
+- [ ] D2. Virtual Desktop: both physical monitors turn off, and only the virtual display exists, at the client's
+  resolution and refresh rate.
+- [ ] D3. **After disconnecting from Virtual Desktop, both physical monitors come back** with the original layout,
+  primary, resolution and refresh rate. Test a clean quit, a client crash or Wi-Fi drop, and a service restart
+  during the session.
+- [ ] D4. With the global options set back to the old values (`ensure_only_display`, auto), apps without overrides
+  behave exactly as before.
+- [ ] D5. An app with an invalid override value still launches, and the log shows a warning.
+- [ ] D6. Editing an app in the web UI keeps its `display-overrides`, and the UI shows "Use global" for unset
+  fields.
+
+## Rollback
+
+1. Run the official Apollo 0.4.6 installer.
+2. If config was changed, stop `ApolloService`, restore the backup over `C:\Program Files\Apollo\config`, and start the
+   service.
+3. If monitors are stuck in a wrong layout, use the web UI Troubleshooting → reset display device persistence, then
+   Windows Settings → Display.

@@ -1,0 +1,44 @@
+# Security backports tracker
+
+Every Sunshine/Apollo security advisory published since Apollo's last upstream merge is listed here, including
+ones that turn out not to apply. Rules are in `CLAUDE.md` → "Security backport rules".
+
+**Baseline facts (checked 2026-11-29):**
+- Apollo's last stable release: v0.4.6 (2025-07-13). Last pre-release: v0.4.7-alpha.1 (2025-08-12). A `v0.4.8` tag exists (2025-09-27) but was never released.
+- Apollo `master` last merged `sunshine/master` on 2025-09-26. About 1,015 Sunshine commits since.
+- Apollo `master` last commit: 2026-05-21 (backport of GHSA-ph75-mgxh-mv57). No later activity.
+- No Apollo release contains anything after 2025-08.
+
+**Status values:** `todo` → `analyzing` → `n/a` (with reason) | `ported` (PR merged) → `verified` (owner tested).
+
+## Advisories to handle
+
+| Advisory | CVE | Severity | Published | Summary | Platform | In Apollo master? | Status | Upstream fix | Our commit | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| [GHSA-ph75-mgxh-mv57](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-ph75-mgxh-mv57) | CVE-2026-32253 | critical | 2026-05-21 | Auth bypass via improper client certificate validation | all | **yes**, merged 2026-05-21 (PR #1496) | todo: verify | Sunshine v2026.516 | inherited | Not in any Apollo release, so the installed 0.4.6 is vulnerable. Building master fixes it; still review the backport for completeness. |
+| [GHSA-6w33-pjh7-p77c](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-6w33-pjh7-p77c) | — | high | 2026-09-07 | Improper validation of Unicode input packets | all | no | todo | Sunshine v2026.906 | | |
+| [GHSA-6jvv-jqr7-m6m3](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-6jvv-jqr7-m6m3) | CVE-2026-111044 | high | 2026-09-07 | Disabled clients can bypass revocation with a derived client certificate | all | no | todo | Sunshine v2026.906 | | Sunshine's "disable client" feature (v2026.516) may not exist in Apollo. Check whether the underlying cert-matching flaw affects Apollo's unpair/permission model anyway. |
+| [GHSA-36ff-frg7-492f](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-36ff-frg7-492f) | — | high | 2026-09-07 | Pairing PIN can be applied to an unintended client session | all | no | todo | Sunshine v2026.906 | | Apollo also has OTP pairing; check that path too. |
+| [GHSA-26q2-58j6-qmvv](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-26q2-58j6-qmvv) | — | high | 2026-09-07 | Improper input packet validation causes out-of-bounds heap write | all | no | todo | Sunshine v2026.906 | | Highest priority: memory corruption. Sunshine's input stack was later replaced (libvirtualhid), so the fix may need porting by hand. |
+| [GHSA-c428-87f8-rrv5](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-c428-87f8-rrv5) | — | medium | 2026-09-07 | Unauthenticated DoS via short ENet control packet | all | no | todo | Sunshine v2026.906 | | Unauthenticated, so reachable by anyone who can reach the port. |
+| [GHSA-fp6g-27w5-489j](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-fp6g-27w5-489j) | — | high | 2026-09-15 | Untrusted GUI modules can execute with Sunshine's Linux capabilities | Linux | no | todo: likely n/a | Sunshine v2026.914 | | Linux-only. Our builds are Windows-only. Mark n/a after confirming. |
+
+## Older advisories: confirm they're in Apollo
+
+These predate or overlap Apollo's last merge. They are probably fixed, but confirm each one against the code and
+record the evidence (commit SHA).
+
+| Advisory | CVE | Severity | Published | Summary | Status | Evidence |
+|---|---|---|---|---|---|---|
+| [GHSA-6p7j-5v8v-w45h](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-6p7j-5v8v-w45h) | CVE-2025-54081 | medium | 2025-09-23 | Unquoted service path in SunshineService → local SYSTEM code execution | todo | Apollo's service is `ApolloService`; check its install script and quoting. |
+| [GHSA-39hj-fxvw-758m](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-39hj-fxvw-758m) | CVE-2025-53095 | critical | 2025-06-30 | Application-wide CSRF in the web UI → command injection as admin | todo | Apollo has a "Merge commit from fork" on 2025-06-27; likely this. Apollo's web UI/auth differs, so verify. |
+| [GHSA-x97g-h2vp-g2c5](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-x97g-h2vp-g2c5) | CVE-2025-53096 | medium | 2025-06-30 | Clickjacking in the web UI | todo | |
+| [GHSA-3hrw-xv8h-9499](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-3hrw-xv8h-9499) | CVE-2024-51738 | high | 2025-01-18 | Pairing request order not enforced | todo | |
+
+## Watching for new advisories
+
+- Sunshine advisories: https://github.com/SunshineStream/Sunshine/security/advisories
+- Apollo advisories: https://github.com/ClassicOldSong/Apollo/security/advisories
+- Check at least monthly, and whenever Sunshine publishes a release marked "security". A scheduled task may do this
+  automatically (owner decision pending, see `DECISIONS.md`).
+- For each new advisory: add a row here first, then branch `sec/<GHSA-id>`.
