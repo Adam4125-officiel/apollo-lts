@@ -57,7 +57,9 @@ Set the global options to `disabled`, give Desktop no overrides, and create "Vir
   fields.
 - [ ] D7. Disconnect without quitting (app keeps running), then reconnect: Desktop still leaves the second monitor
   alone; Virtual Desktop turns the physical monitors off again.
-- [ ] D8. `revert-on-disconnect` (disconnect **without** quitting the app each time):
+- [ ] D8. `revert-on-disconnect` (disconnect **without** quitting the app each time). "Global" below is
+  `dd_config_revert_on_disconnect`. The web UI hides its checkbox while the global configuration option is
+  `disabled`: change that option temporarily to reach it, or edit `sunshine.conf`.
   - Virtual Desktop (`configuration-option: ensure_only_display`) with it set to Disabled, global Enabled: the
     physical monitors stay off after disconnect. Reconnect works. Quitting the app brings them back.
   - Same app set to Enabled, global Disabled: the physical monitors come back on disconnect. Reconnecting turns

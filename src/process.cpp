@@ -876,6 +876,11 @@ namespace proc {
     return display_overrides::apply_dd_overrides(config::video, _app.dd_overrides);
   }
 
+  // apollo-lts: per-app revert-on-disconnect
+  bool proc_t::revert_on_disconnect() {
+    return _app.dd_overrides.revert_on_disconnect.value_or(config::video.dd.config_revert_on_disconnect);
+  }
+
   boost::process::environment proc_t::get_env() {
     return _env;
   }
