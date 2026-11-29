@@ -5,8 +5,6 @@ on:
   schedule:
     - cron: '17 5 * * 1'  # Mondays 05:17 UTC
   workflow_dispatch:
-  push:  # TEMP
-    branches: [ci/repo-automation]  # TEMP
 
 permissions:
   contents: read
