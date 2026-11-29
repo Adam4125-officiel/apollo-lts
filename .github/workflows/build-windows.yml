@@ -73,7 +73,7 @@ jobs:
         run: |
           node --version; npm --version
           cmake -B build -G Ninja -S . -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_DOCS=OFF -DSUNSHINE_ASSETS_DIR=assets
+            -DBUILD_DOCS=OFF
 
       - name: Build
         run: ninja -C build
