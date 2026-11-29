@@ -10,6 +10,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   overrides the global `dd_config_revert_on_disconnect` for that app. Absent behaves as before. See
   `docs/lts/FEATURE-per-app-display.md` for the virtual-display limitation.
 
+### Changed
+- French web UI: translated the strings the fork introduced or relies on (pairing request selection on the PIN page,
+  a missing label in the per-app display section) and reworded a few in the per-app section and update notice.
+
 ## v1.0.0-rc.1 (2026-11-29, pre-release, not human-tested)
 
 ### Added
