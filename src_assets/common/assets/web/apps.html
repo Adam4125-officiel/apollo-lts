@@ -424,6 +424,15 @@
                    v-model="ddOverrides[field.manualKey]" :placeholder="field.placeholder" />
             <div class="form-text" v-if="field.manualKey && ddOverrides[field.key] === 'manual'">{{ $t(field.manualDesc) }}</div>
           </div>
+          <div class="mb-3">
+            <label for="ddo-revert-on-disconnect" class="form-label">{{ $t('apps.display_overrides_revert_on_disconnect') }}</label>
+            <select id="ddo-revert-on-disconnect" class="form-select" v-model="ddOverrides['revert-on-disconnect']">
+              <option value="">{{ $t('apps.display_overrides_use_global', { value: ddGlobalRevertLabel() }) }}</option>
+              <option value="true">{{ $t('_common.enabled') }}</option>
+              <option value="false">{{ $t('_common.disabled') }}</option>
+            </select>
+            <div class="form-text">{{ $t('apps.display_overrides_revert_on_disconnect_desc') }}</div>
+          </div>
         </details>
         <div class="env-hint alert alert-info overflow-auto">
           <div class="form-text">
@@ -598,7 +607,7 @@
         { value: 'auto', label: 'config.dd_hdr_option_auto' },
       ] },
   ];
-  const ddKeys = ['configuration-option', 'resolution-option', 'manual-resolution', 'refresh-rate-option', 'manual-refresh-rate', 'hdr-option'];
+  const ddKeys = ['configuration-option', 'resolution-option', 'manual-resolution', 'refresh-rate-option', 'manual-refresh-rate', 'hdr-option', 'revert-on-disconnect'];
 
   const app = createApp({
     components: {
@@ -824,6 +833,12 @@
         this.ddOverrides = o;
         this.ddOpen = ddKeys.some(k => o[k]);
       },
+      ddGlobalRevertLabel() {
+        // Same truthy strings as to_bool() in config.cpp. Unset = disabled.
+        const value = String(this.globalConfig.dd_config_revert_on_disconnect ?? '').trim().toLowerCase();
+        const enabled = ['true', 'yes', 'enable', 'enabled', 'on'].includes(value) || value.includes('1');
+        return this.$t(enabled ? '_common.enabled' : '_common.disabled');
+      },
       ddGlobalLabel(field) {
         const value = this.globalConfig[field.conf] || field.def;
         let text = value;
@@ -847,6 +862,9 @@
             o[k] = v;
           }
         }
+        // revert-on-disconnect is a JSON boolean in apps.json; the select works with strings.
+        if (o['revert-on-disconnect'] === 'true') o['revert-on-disconnect'] = true;
+        if (o['revert-on-disconnect'] === 'false') o['revert-on-disconnect'] = false;
         // A manual value is meaningless once the option is overridden to something other than "manual".
         if (o['resolution-option'] && o['resolution-option'] !== 'manual') delete o['manual-resolution'];
         if (o['refresh-rate-option'] && o['refresh-rate-option'] !== 'manual') delete o['manual-refresh-rate'];

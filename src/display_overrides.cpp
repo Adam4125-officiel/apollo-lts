@@ -95,6 +95,24 @@ namespace display_overrides {
       return std::nullopt;
     }
 
+    /**
+     * @brief Read a boolean option. Only JSON booleans are accepted. Missing key or empty string = not set.
+     */
+    std::optional<bool> read_bool(const nlohmann::json &node, std::string_view key, std::string_view app_name) {
+      const auto it = node.find(std::string {key});
+      if (it == node.end() || it->is_null()) {
+        return std::nullopt;
+      }
+      if (it->is_boolean()) {
+        return it->get<bool>();
+      }
+      if (it->is_string() && it->get_ref<const std::string &>().empty()) {
+        return std::nullopt;
+      }
+      warn(app_name, key, *it);
+      return std::nullopt;
+    }
+
     std::optional<std::string> read_manual_resolution(const nlohmann::json &node, std::string_view app_name) {
       static const std::regex resolution_regex {R"(^\s*\d+x\d+\s*$)"};
       constexpr auto key = "manual-resolution"sv;
@@ -162,6 +180,7 @@ namespace display_overrides {
       result.refresh_rate_option = read_option(node, "refresh-rate-option"sv, refresh_rate_options, app_name);
       result.manual_refresh_rate = read_manual_refresh_rate(node, app_name);
       result.hdr_option = read_option(node, "hdr-option"sv, hdr_options, app_name);
+      result.revert_on_disconnect = read_bool(node, "revert-on-disconnect"sv, app_name);
 
       static constexpr std::array known_keys {
         "configuration-option"sv,
@@ -170,6 +189,7 @@ namespace display_overrides {
         "refresh-rate-option"sv,
         "manual-refresh-rate"sv,
         "hdr-option"sv,
+        "revert-on-disconnect"sv,
       };
       for (const auto &item : node.items()) {
         bool known = false;
@@ -207,6 +227,9 @@ namespace display_overrides {
     }
     if (overrides.hdr_option) {
       base.dd.hdr_option = *overrides.hdr_option;
+    }
+    if (overrides.revert_on_disconnect) {
+      base.dd.config_revert_on_disconnect = *overrides.revert_on_disconnect;
     }
     return base;
   }

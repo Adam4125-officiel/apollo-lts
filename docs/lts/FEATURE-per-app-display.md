@@ -37,7 +37,8 @@ New optional object per app. Key names follow `apps.json` kebab-case, and values
     "manual-resolution": "2560x1440",
     "refresh-rate-option": "auto",
     "manual-refresh-rate": "120",
-    "hdr-option": "auto"
+    "hdr-option": "auto",
+    "revert-on-disconnect": true
   }
 }
 ```
@@ -50,11 +51,12 @@ New optional object per app. Key names follow `apps.json` kebab-case, and values
 | `refresh-rate-option` | `disabled`, `auto`, `manual` | `dd.refresh_rate_option` |
 | `manual-refresh-rate` | number, may be fractional | `dd.manual_refresh_rate` |
 | `hdr-option` | `disabled`, `auto` | `dd.hdr_option` |
+| `revert-on-disconnect` | JSON `true`, `false` (added in rc.2) | `dd.config_revert_on_disconnect` |
 
 - Every key is optional. Missing key or `display-overrides` absent means use the global value.
 - Invalid value: log a warning naming the app and key, ignore that one override, and keep loading the app.
   Never fail app loading.
-- Not overridable per app (stay global): `config_revert_delay`, `config_revert_on_disconnect`, `mode_remapping`,
+- Not overridable per app (stay global): `config_revert_delay`, `mode_remapping`,
   workarounds. Mode remapping still applies to the effective options.
 
 ## Code changes (based on Apollo master, 2026-05)
@@ -132,6 +134,22 @@ can't hold overrides. **v1 decision:** users create their own app (e.g. "Virtual
 - App "Virtual Desktop": `"virtual-display": true`, `"display-overrides": {"configuration-option":
   "ensure_only_display"}`. The virtual display is created at the client's resolution, and the physical monitors are
   off for the session and restored afterwards.
+
+## Per-app `revert-on-disconnect` (rc.2)
+
+- Used in one place: `src/stream.cpp`, when the last session disconnects. The running app's effective value decides
+  whether to revert. It is read before `pause()`, because `terminate_on_pause` apps are terminated there.
+- Absent means the global `dd_config_revert_on_disconnect`, as before. With no app running, the display
+  configuration is always reverted (upstream behavior).
+- It does not affect quitting or terminating an app, which reverts as before. This includes `terminate_on_pause`
+  apps, even with `false`.
+- Strict parsing: only JSON booleans. Strings such as `"true"` or `"enabled"` are logged and ignored.
+- It is not a display device option: on its own it doesn't change how the configuration is applied, kept or
+  restored after a crash. **Limitation:** in a virtual-display session, Apollo drops the saved display state right
+  after applying it, so there is nothing to revert on disconnect. The exception is the kept-persistence path
+  (DECISIONS #10): the app overrides at least one display option and the effective option is
+  `ensure_only_display`. So with `ensure_only_display` coming only from the global config, also set
+  `configuration-option` on the app.
 
 ## Upstreaming
 

@@ -27,9 +27,13 @@ namespace display_overrides {
     std::optional<config::video_t::dd_t::refresh_rate_option_e> refresh_rate_option;
     std::optional<std::string> manual_refresh_rate;
     std::optional<config::video_t::dd_t::hdr_option_e> hdr_option;
+    std::optional<bool> revert_on_disconnect;
 
     /**
-     * @brief True if at least one override is set.
+     * @brief True if at least one display device option is overridden.
+     *
+     * `revert_on_disconnect` is deliberately not counted: it only decides when to revert, and must not change
+     * how a session is applied (see the kept-persistence path in process.cpp).
      */
     [[nodiscard]] bool any() const;
 

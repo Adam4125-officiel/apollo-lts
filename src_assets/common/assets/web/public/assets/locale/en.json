@@ -65,6 +65,8 @@
     "detached_cmds_note": "If the path to the command executable contains spaces, you must enclose it in quotes.",
     "display_overrides": "Display device settings (override global)",
     "display_overrides_desc": "Override the global display device options for this app only. Fields left on \"Use global\" follow Configuration → Audio/Video. Example: a virtual-display app that deactivates the physical monitors, while Desktop changes nothing.",
+    "display_overrides_revert_on_disconnect": "Revert display configuration on disconnect",
+    "display_overrides_revert_on_disconnect_desc": "Enabled: restore the display configuration when all clients disconnect, even if the app keeps running. Disabled: keep it until the app closes. For virtual display sessions, this applies only if this app's overrides result in \"Deactivate other displays and activate only the specified display\".",
     "display_overrides_use_global": "Use global (currently: {value})",
     "edit": "Edit",
     "env_app_id": "App ID (legacy)",

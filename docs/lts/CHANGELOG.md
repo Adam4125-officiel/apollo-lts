@@ -5,7 +5,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+- Per-app `revert-on-disconnect` (`true`/`false`) in `display-overrides`, with an app editor field (en + fr). It
+  overrides the global `dd_config_revert_on_disconnect` for that app. Absent behaves as before. See
+  `docs/lts/FEATURE-per-app-display.md` for the virtual-display limitation.
 
 ## v1.0.0-rc.1 (2026-11-29, pre-release, not human-tested)
 

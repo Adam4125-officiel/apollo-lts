@@ -48,6 +48,8 @@
     "detached_cmds_note": "Si le chemin vers l'exécutable de la commande contient des espaces, vous devez l'entourer de guillemets.",
     "display_overrides": "Paramètres de l'écran (remplacer les paramètres globaux)",
     "display_overrides_desc": "Remplace les options globales du périphérique d'affichage pour cette application uniquement. Les champs laissés sur « Utiliser le global » suivent Configuration → Audio/Vidéo. Exemple : une application avec écran virtuel qui désactive les écrans physiques, tandis que Bureau ne change rien.",
+    "display_overrides_revert_on_disconnect": "Rétablir la configuration d'affichage à la déconnexion",
+    "display_overrides_revert_on_disconnect_desc": "Activé : rétablit la configuration d'affichage lorsque tous les clients se déconnectent, même si l'application reste ouverte. Désactivé : la conserve jusqu'à la fermeture de l'application. Pour les sessions avec écran virtuel, ce réglage ne s'applique que si les remplacements de cette application aboutissent à « Désactiver les autres affichages et n'activer que l'affichage spécifié ».",
     "display_overrides_use_global": "Utiliser le global (actuellement : {value})",
     "edit": "Modifier",
     "env_app_id": "ID de l'application",

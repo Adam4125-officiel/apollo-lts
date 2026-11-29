@@ -145,6 +145,43 @@ TEST(DisplayOverridesParse, ManualRefreshRateAcceptsNumbers) {
   EXPECT_FALSE(parse_dd_overrides(json {{"manual-refresh-rate", "abc"}}, "app").manual_refresh_rate);
 }
 
+TEST(DisplayOverridesParse, RevertOnDisconnectAcceptsBooleans) {
+  EXPECT_EQ(parse_dd_overrides(json {{"revert-on-disconnect", true}}, "app").revert_on_disconnect, std::optional<bool> {true});
+  EXPECT_EQ(parse_dd_overrides(json {{"revert-on-disconnect", false}}, "app").revert_on_disconnect, std::optional<bool> {false});
+}
+
+TEST(DisplayOverridesParse, RevertOnDisconnectUnsetOrInvalidMeansGlobal) {
+  EXPECT_FALSE(parse_dd_overrides(json::object(), "app").revert_on_disconnect);
+  for (const auto &value : {json(nullptr), json(""), json("true"), json("false"), json("enabled"), json(1), json(0), json::object()}) {
+    const auto o = parse_dd_overrides(json {{"revert-on-disconnect", value}, {"hdr-option", "auto"}}, "app");
+    EXPECT_FALSE(o.revert_on_disconnect) << value.dump();
+    EXPECT_TRUE(o.hdr_option) << value.dump();  // other keys are still read
+  }
+}
+
+TEST(DisplayOverridesApply, RevertOnDisconnectOverridesGlobalBothWays) {
+  for (const bool global : {false, true}) {
+    auto base = make_base();
+    base.dd.config_revert_on_disconnect = global;
+    expect_same_dd(apply_dd_overrides(base, dd_overrides_t {}), base);
+
+    for (const bool value : {false, true}) {
+      const auto o = parse_dd_overrides(json {{"revert-on-disconnect", value}}, "app");
+      auto expected = base;
+      expected.dd.config_revert_on_disconnect = value;
+      expect_same_dd(apply_dd_overrides(base, o), expected);
+    }
+  }
+}
+
+TEST(DisplayOverridesApply, RevertOnDisconnectIsNotADisplayOption) {
+  const auto o = parse_dd_overrides(json {{"revert-on-disconnect", true}}, "app");
+  EXPECT_FALSE(o.any());
+  EXPECT_FALSE(display_overrides::apps_enable_display_config(
+    json::parse(R"({"apps": [{"name": "A", "display-overrides": {"revert-on-disconnect": true}}]})")
+  ));
+}
+
 TEST(DisplayOverridesApply, NoOverridesIsNoOp) {
   const auto base = make_base();
   expect_same_dd(apply_dd_overrides(base, dd_overrides_t {}), base);

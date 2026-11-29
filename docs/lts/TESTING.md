@@ -57,6 +57,15 @@ Set the global options to `disabled`, give Desktop no overrides, and create "Vir
   fields.
 - [ ] D7. Disconnect without quitting (app keeps running), then reconnect: Desktop still leaves the second monitor
   alone; Virtual Desktop turns the physical monitors off again.
+- [ ] D8. `revert-on-disconnect` (disconnect **without** quitting the app each time):
+  - Virtual Desktop (`configuration-option: ensure_only_display`) with it set to Disabled, global Enabled: the
+    physical monitors stay off after disconnect. Reconnect works. Quitting the app brings them back.
+  - Same app set to Enabled, global Disabled: the physical monitors come back on disconnect. Reconnecting turns
+    them off again.
+  - An app with no virtual display that changes the display (e.g. `ensure_only_display`): Enabled reverts on
+    disconnect, Disabled doesn't, and "Use global" follows the global setting.
+  - In the web UI, save each choice, reopen the editor, and check it is kept (`true`/`false` without quotes in
+    `apps.json`; "Use global" removes the key).
 
 ## Rollback
 
