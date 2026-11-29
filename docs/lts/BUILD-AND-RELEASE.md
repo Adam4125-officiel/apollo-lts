@@ -13,7 +13,7 @@
 - Clone with submodules (`--recurse-submodules`). Submodules include libdisplaydevice, moonlight-common-c,
   ViGEmClient, Simple-Web-Server, nanors, nvapi SDK, googletest and build-deps.
 - Version: `CMakeLists.txt` declares `project(Apollo VERSION 0.0.0 ...)`. The real version comes from
-  `cmake/prep/build_version.cmake` (env vars / git). Read it before choosing how the `-lts.N` suffix gets injected.
+  `cmake/prep/build_version.cmake` (env vars / git). CI passes the version via `BUILD_VERSION`.
 - Packaging: `cpack -G NSIS` (installer) and `cpack -G ZIP` (portable), using `cmake/packaging/windows*.cmake`.
   The installer bundles the SudoVDA driver and a ViGEmBus installer (downloaded at build time from GitHub), and
   registers the service.
@@ -22,7 +22,7 @@
 
 Requirements:
 
-- Triggers: `pull_request`, `push` to `master`, `workflow_dispatch`, and tags `v*-lts.*` (release job only on tags).
+- Triggers: `pull_request`, `push` to `master`, `workflow_dispatch`, and tags `v*` (release job only on tags).
 - `permissions: contents: read` by default; `contents: write` only for the release job.
 - Pin third-party actions to commit SHAs.
 - Steps: checkout (submodules: recursive, fetch-depth: 0 for versioning) → `msys2/setup-msys2` (UCRT64, install the
@@ -38,9 +38,12 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
 
 ## Versioning
 
-- Tag format: `vX.Y.Z-lts.N`. Upstream has an unreleased tag `v0.4.8` (2025-09-27, no GitHub release); master is 24 commits past it. Proposed first tag: `v0.4.9-lts.1` (avoids sorting below `v0.4.8` under semver and avoids an upstream update checker treating us as older). Decide after reading `build_version.cmake` and any update-check code in the web UI.
-  Confirm with the owner before tagging.
-- Version visible in the web UI and log must include `-lts.N`.
+- **Own version line, independent of Apollo's** (Apollo's last numbers: v0.4.6 released, v0.4.8 tag unreleased; `1.0.0` sorts above both, so no "update available" nags).
+- `vX.Y.Z-rc.N`: CI green + automated checks, **not yet tested by a human**. Published as a GitHub **pre-release**.
+- `vX.Y.Z`: **stable**, only after the owner ran `docs/lts/TESTING.md` end to end on real hardware.
+- `X.Y.Z+1` patch = security backports/bug fixes; `X.Y+1.0` minor = features. First: `v1.0.0-rc.1` → `v1.0.0`.
+- Non-tag CI builds: `1.0.0-dev.0-g<sha>`.
+- RC tags may be created once CI is green on master; stable tags need the owner's explicit OK.
 
 ## Release checklist
 
@@ -49,3 +52,16 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
 3. Owner OKs the tag → tag → CI produces a draft release.
 4. Owner installs the build and runs `TESTING.md`.
 5. Owner publishes the release (or asks Claude to, explicitly).
+
+## Learned in phase 1 (2026-11-29)
+
+- First green run: 4th attempt (3 failures, each a real source/toolchain issue, see CHANGELOG "Fixed").
+- MSYS2 now ships Boost 1.92 and OpenSSL 4; upstream expects Boost 1.89 EXACT and OpenSSL 3 headers. Fixed minimally
+  in-tree. Rolling MSYS2 means future breakage is likely; consider pinning if it recurs.
+- Build is ~10 min on `windows-2022`. Artifacts: `Apollo.exe` (NSIS), `Apollo.zip`, `SHA256SUMS.txt`, in one artifact
+  `apollo-lts-windows` (~38 MB). Non-tag builds use version `1.0.0-dev.0-g<sha>`; tag builds use the tag.
+- **Unit tests are not in CI.** `tests/unit/test_http_pairing.cpp` does not compile against `src/nvhttp.h`
+  (`clientpairingsecret` signature changed; tests still pass an `add_cert` queue). Follow-up: fix the tests, then
+  re-add a `build-tests` job (`-DBUILD_TESTS=ON`, `ninja test_sunshine`, run `tests/test_sunshine.exe`, skipping any
+  GPU/display tests).
+- The `release` job is untested (needs a tag, which requires owner OK).

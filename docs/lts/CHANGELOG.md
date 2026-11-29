@@ -7,6 +7,14 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ### Added
 - Fork documentation (`CLAUDE.md`, `docs/lts/`).
+- GitHub Actions workflow `build-windows.yml`: MSYS2 UCRT64 build, NSIS installer + ZIP artifacts, draft release on
+  `v*` tags (`-rc.N` tags publish as pre-releases).
+- Own version line: `v1.0.0-rc.N` (untested by a human) → `v1.0.0` (owner-tested).
+
+### Fixed (build only, needed for Windows CI on current MSYS2)
+- `cmake/dependencies/Boost_Sunshine.cmake`: accept a newer system Boost (MSYS2 has 1.92) instead of `EXACT` 1.89.
+- `src/crypto.cpp`: OpenSSL 4 const-correctness (ASN1 accessors, `const_cast` for `X509_NAME`).
+- `src/video.cpp`: AMF `profile` option read a nonexistent `config_t::profile`; now always `"high"`.
 
 ### Inherited from Apollo master (not in any Apollo release)
 - Backport of GHSA-ph75-mgxh-mv57 / CVE-2026-32253 (critical: authentication bypass via improper client certificate

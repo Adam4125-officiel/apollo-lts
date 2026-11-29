@@ -39,7 +39,7 @@ Do **not** change any of these, because the owner's existing config and pairings
   must behave exactly like upstream Apollo.
 - The pairing/credential format.
 
-The version string shown in the web UI and logs **should** carry an `-lts.N` suffix so the owner can tell builds apart.
+The version string shown in the web UI and logs **should** follow the fork's own line (`1.0.0-rc.N` → `1.0.0`, see docs/lts/BUILD-AND-RELEASE.md) so the owner can tell it apart from Apollo `0.4.x`.
 
 ## Security backport rules
 

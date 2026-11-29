@@ -11,9 +11,10 @@ Newest last. Don't reopen a decision without a new reason; add a new entry that 
 | 5 | 2026-11-29 | Feature is a **general per-app override** of display device options, defaulting to "use global". | Covers Desktop and Virtual Desktop and future apps, and stays backward compatible. |
 | 6 | 2026-11-29 | Development on a Linux VM; Windows builds on GitHub Actions; testing on the owner's PC by the owner. | Keeps the owner's gaming PC free of toolchains. Windows-only code can't be built or tested on Linux. |
 | 7 | 2026-11-29 | Base = Apollo `master` (2026-05-21), which already contains the GHSA-ph75-mgxh-mv57 backport. | Newest Apollo code, and that critical fix is included. |
+| 8 | 2026-11-29 | Versioning `vX.Y.Z-rc.N` (pre-release, CI-verified, not human-tested) → `vX.Y.Z` (stable, owner-tested end to end). First: `v1.0.0-rc.1`. Supersedes the `-lts.N` proposal. Owner authorized publishing RC pre-releases. | Owner's scheme; independent of Apollo numbering and sorts above it. |
+| 9 | 2026-11-29 | OpenSSL 4: build a fresh `X509_NAME` for the self-signed host cert instead of `const_cast`-mutating the subject name. | Don't mutate objects OpenSSL 4 exposes as const. |
 
 ## Pending owner decisions
 
 - Automatic advisory watching (scheduled task) vs. manual monthly check.
-- First tag name (proposed `v0.4.9-lts.1`; upstream has an unreleased `v0.4.8` tag).
 - Whether to offer the per-app feature upstream to Apollo as a PR once stable.
