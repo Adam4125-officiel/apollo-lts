@@ -94,7 +94,7 @@ jobs:
           cpack -G ZIP
           ls -la cpack_artifacts
           # apollo-lts: the upgrade-safety section must be the first section of the installer (before any file copy)
-          nsi=$(find _CPack_Packages -name project.nsi | head -1)
+          nsi=$(find . -name project.nsi | head -1)
           grep -n "^ *Section \|ExecWait\|UninstallString\|IfSilent NoDelete" "$nsi"
           first=$(grep -m1 "^ *Section " "$nsi")
           echo "first section: $first"
