@@ -24,6 +24,12 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
 - [ ] A7. A game launches and streams; quitting from the client ends the session cleanly.
 - [ ] A8. Built-in "Virtual Display" entry still works (virtual display created at client resolution, removed after).
 - [ ] A9. Clipboard sync and server commands still work from Artemis (if used).
+- [ ] A11. Upgrade from Apollo 0.4.6: no uninstall prompts appear. Afterwards config, apps, pairings and credentials
+  are intact (A3/A4), `C:\Program Files\Apollo\config-backup-<timestamp>\` exists with a full copy of `config\`
+  (including `credentials\`), and it is not readable by a standard user. SudoVDA and Virtual Gamepad are still
+  installed.
+- [ ] A12. Web UI home page: on an `-rc` build with "notify pre-releases" on, a newer `-rc` is offered. Once a
+  stable `1.0.0` exists, it is offered to `1.0.0-rc.N` installs. Links point to `Adam4125-officiel/apollo-lts`.
 - [ ] A10. HDR client: the stream starts in HDR when requested, and the monitor's HDR state is restored afterwards.
 
 ## S. Security build smoke tests

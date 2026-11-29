@@ -105,12 +105,16 @@
         this.notifyPreReleases = config.notify_pre_releases;
         this.version = new ApolloVersion(null, config.version);
         console.log("Version: ", this.version.version)
-        this.githubVersion = new ApolloVersion(await fetch("https://api.github.com/repos/ClassicOldSong/Apollo/releases/latest").then((r) => r.json()), null);
-        console.log("GitHub Version: ", this.githubVersion.version)
-        if (this.githubVersion) {
-          this.preReleaseVersion = new ApolloVersion((await fetch("https://api.github.com/repos/ClassicOldSong/Apollo/releases").then((r) => r.json())).find(release => release.prerelease), null);
-          console.log("Pre-Release Version: ", this.preReleaseVersion.version)
-        }
+        // apollo-lts: check this fork's releases, not upstream Apollo's. Notification only, no auto-install.
+        // /releases/latest is 404 until a stable release exists, so a missing stable must not hide pre-releases.
+        const releasesApi = "https://api.github.com/repos/Adam4125-officiel/apollo-lts/releases";
+        const latest = await fetch(releasesApi + "/latest").then((r) => r.ok ? r.json() : null).catch(() => null);
+        this.githubVersion = latest && latest.tag_name ? new ApolloVersion(latest, null) : null;
+        console.log("GitHub Version: ", this.githubVersion?.version)
+        const releases = await fetch(releasesApi).then((r) => r.ok ? r.json() : []).catch(() => []);
+        const preRelease = Array.isArray(releases) ? releases.find(release => release.prerelease && !release.draft) : null;
+        this.preReleaseVersion = preRelease && preRelease.tag_name ? new ApolloVersion(preRelease, null) : null;
+        console.log("Pre-Release Version: ", this.preReleaseVersion?.version)
       } catch (e) {
         console.error(e);
       }
@@ -135,10 +139,12 @@
         return this.githubVersion.isGreater(this.version);
       },
       preReleaseBuildAvailable() {
-        if (!this.preReleaseVersion || !this.githubVersion || !this.version) {
+        // apollo-lts: no stable release yet is fine; the pre-release only has to be newer than what exists.
+        if (!this.preReleaseVersion || !this.version) {
           return false;
         }
-        return this.preReleaseVersion.isGreater(this.version, true) && this.preReleaseVersion.isGreater(this.githubVersion, true);
+        return this.preReleaseVersion.isGreater(this.version, true) &&
+          (!this.githubVersion || this.preReleaseVersion.isGreater(this.githubVersion, true));
       },
       buildVersionIsDirty() {
         return this.version.version?.split(".").length === 5 &&

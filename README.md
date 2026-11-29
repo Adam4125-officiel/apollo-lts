@@ -39,6 +39,22 @@ See [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md) for the current phase and
 3. Download the installer from this repo's Releases (or a CI artifact) and run it over your existing Apollo.
 4. Check the web UI shows a `1.x` version (Apollo is `0.4.x`). `-rc` builds are pre-releases not yet tested by a human; plain versions are tested end to end.
 
+**What the installer does on upgrade** (from Apollo 0.4.6 or an earlier apollo-lts build):
+
+- Before touching anything, it stops `ApolloService` and copies `config\` to `config-backup-<yyyyMMdd-HHmmss>\` in the
+  install folder (readable by Administrators and SYSTEM only, since it contains your credentials). If the backup
+  fails, the installer aborts, restarts the service and changes nothing. The installer never deletes these backups;
+  remove old ones yourself when you no longer need them.
+- It then runs the previous version's uninstaller **silently**. In silent mode all of its questions are answered
+  "No", so `config\` (settings, apps, pairings, credentials), the SudoVDA driver and Virtual Gamepad are kept. The
+  uninstaller only removes the program files it installed.
+- Then it installs the new files and re-registers and starts the service.
+- Our own uninstaller never deletes the install folder when run silently. Run interactively, it asks first (default
+  "No").
+
+The web UI home page checks this repo's releases (stable, plus pre-releases if "notify pre-releases" is on) and only
+shows a download link. Nothing is installed automatically.
+
 **Rollback:** reinstall the official Apollo installer (v0.4.6) and restore your config backup if needed.
 
 ## Building

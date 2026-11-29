@@ -3,6 +3,68 @@
 
 set(CPACK_NSIS_INSTALLED_ICON_NAME "${PROJECT__DIR}\\\\${PROJECT_EXE}")
 
+# apollo-lts: back up config and run the old uninstaller silently, before anything is changed.
+# Replaces CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL (which runs the old uninstaller in .onInit, where no
+# hook exists to back up first). CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS is too late: with components, the
+# component sections (file copy) come before "-Core installation". CPACK_NSIS_DEFINES is inserted at top
+# level before all sections, so this hidden section runs first. See docs/lts/DECISIONS.md.
+set(CPACK_NSIS_DEFINES
+        "${CPACK_NSIS_DEFINES}
+        Section '-apollo-lts upgrade safety'
+        ; apollo-lts: upgrade safety (docs/lts/DECISIONS.md). Runs before any file is installed or uninstalled.
+        ; 1. Back up the existing config folder to config-backup-<timestamp> (Administrators/SYSTEM only).
+        ;    The installer never deletes these backups.
+        IfFileExists \\\"$INSTDIR\\\\config\\\\*.*\\\" 0 apollo_lts_no_backup
+          nsExec::ExecToLog 'net stop ApolloService'
+          Pop $0
+          nsExec::ExecToStack 'powershell.exe -NoProfile -NonInteractive -Command \\\"Get-Date -Format yyyyMMdd-HHmmss\\\"'
+          Pop $0
+          Pop $1
+          StrCpy $1 $1 15
+          StrCmp $0 \\\"0\\\" apollo_lts_have_time 0
+            StrCpy $1 \\\"upgrade\\\"
+          apollo_lts_have_time:
+          StrCpy $2 \\\"$INSTDIR\\\\config-backup-$1\\\"
+          CreateDirectory \\\"$2\\\"
+          nsExec::ExecToLog 'icacls \\\"$2\\\" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)(F) *S-1-5-18:(OI)(CI)(F)'
+          Pop $0
+          nsExec::ExecToLog 'robocopy \\\"$INSTDIR\\\\config\\\" \\\"$2\\\" /E /COPY:DAT /R:1 /W:1 /NP'
+          Pop $0
+          StrCmp $0 \\\"error\\\" apollo_lts_backup_failed 0
+          IntCmp $0 8 apollo_lts_backup_failed apollo_lts_backup_ok apollo_lts_backup_failed
+          apollo_lts_backup_failed:
+            nsExec::ExecToLog 'net start ApolloService'
+            Pop $0
+            MessageBox MB_OK|MB_ICONSTOP 'Could not back up $INSTDIR\\\\config to $2. Installation aborted; nothing was changed.' /SD IDOK
+            Abort
+          apollo_lts_backup_ok:
+          DetailPrint 'Config backed up to $2'
+        apollo_lts_no_backup:
+        ; 2. Run the previous version's uninstaller silently (/S), like CMake's template does with
+        ;    CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL. Its prompts default to No in silent mode, so config,
+        ;    SudoVDA and Virtual Gamepad are kept. If it is missing or fails, install over the existing files.
+        ReadRegStr $0 HKLM \\\"Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\${CPACK_PACKAGE_INSTALL_DIRECTORY}\\\" \\\"UninstallString\\\"
+        StrCmp $0 \\\"\\\" apollo_lts_no_uninstall 0
+          StrCpy $2 $0 1 0
+          StrCmp $2 '\\\"' 0 apollo_lts_q1
+            StrCpy $0 $0 \\\"\\\" 1
+          apollo_lts_q1:
+          StrCpy $2 $0 1 -1
+          StrCmp $2 '\\\"' 0 apollo_lts_q2
+            StrCpy $0 $0 -1
+          apollo_lts_q2:
+          IfFileExists \\\"$0\\\" 0 apollo_lts_no_uninstall
+          StrLen $2 \\\"\\\\Uninstall.exe\\\"
+          StrCpy $3 $0 -$2
+          DetailPrint 'Removing the previous version silently: $0'
+          ClearErrors
+          ExecWait '\\\"$0\\\" /S _?=$3'
+          IfErrors 0 apollo_lts_no_uninstall
+            DetailPrint 'Previous uninstaller failed; installing over the existing files'
+        apollo_lts_no_uninstall:
+        SectionEnd
+        ")
+
 # Extra install commands
 # Restores permissions on the install directory
 # Migrates config files from the root into the new config folder
@@ -43,8 +105,10 @@ set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS
             /SD IDNO IDNO NoSudoVDA
             nsExec::ExecToLog '\\\"$INSTDIR\\\\drivers\\\\sudovda\\\\uninstall.bat\\\"'; skipped if no
         NoSudoVDA:
+        ; apollo-lts: never delete the install dir (config, credentials, backups) when run silently
+        IfSilent NoDelete
         MessageBox MB_YESNO|MB_ICONQUESTION \
-            'Do you want to remove $INSTDIR (this includes the configuration, cover images, and settings)?' \
+            'Do you want to remove $INSTDIR (this includes the configuration, credentials, config backups, cover images, and settings)?' \
             /SD IDNO IDNO NoDelete
             RMDir /r \\\"$INSTDIR\\\"; skipped if no
         nsExec::ExecToLog '\\\"$INSTDIR\\\\scripts\\\\update-path.bat\\\" remove'
@@ -68,7 +132,9 @@ set(CPACK_NSIS_DELETE_ICONS_EXTRA
         ")
 
 # Checking for previous installed versions
-set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL "ON")
+# apollo-lts: OFF; the old uninstaller is run silently from the "-apollo-lts upgrade safety" section after
+# the config backup (see CPACK_NSIS_DEFINES above).
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL "OFF")
 
 # set(CPACK_NSIS_HELP_LINK "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html")
 # set(CPACK_NSIS_URL_INFO_ABOUT "${CMAKE_PROJECT_HOMEPAGE_URL}")

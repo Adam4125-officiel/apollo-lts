@@ -25,6 +25,12 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   erase `end()` (undefined behavior) on successful pairing.
 - `tests/unit/test_http_pairing.cpp`: updated to Apollo's `clientpairingsecret()` signature so tests compile.
 
+### Changed
+- Installer upgrade safety: backs up `config\` to `config-backup-<timestamp>\` before anything else, then runs the
+  previous version's uninstaller silently (keeps config, credentials, SudoVDA, Virtual Gamepad). The uninstaller
+  never deletes the install folder when run silently. (DECISIONS #16)
+- Web UI update check uses this repo's releases; `1.0.0-rc.N` now sorts below `1.0.0`. (DECISIONS #17)
+
 ### Fixed (build only, needed for Windows CI on current MSYS2)
 - `cmake/dependencies/Boost_Sunshine.cmake`: accept a newer system Boost (MSYS2 has 1.92) instead of `EXACT` 1.89.
 - `src/crypto.cpp`: OpenSSL 4 const-correctness (ASN1 accessors, `const_cast` for `X509_NAME`).
