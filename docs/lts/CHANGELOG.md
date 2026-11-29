@@ -11,6 +11,14 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   `v*` tags (`-rc.N` tags publish as pre-releases).
 - Own version line: `v1.0.0-rc.N` (untested by a human) → `v1.0.0` (owner-tested).
 
+- CI builds and runs the unit tests (`test_sunshine`); four stale upstream test groups are excluded, see
+  `BUILD-AND-RELEASE.md`.
+
+### Fixed
+- `src/nvhttp.cpp`: `clientpairingsecret()` used the pairing session after erasing it (use-after-free) and could
+  erase `end()` (undefined behavior) on successful pairing.
+- `tests/unit/test_http_pairing.cpp`: updated to Apollo's `clientpairingsecret()` signature so tests compile.
+
 ### Fixed (build only, needed for Windows CI on current MSYS2)
 - `cmake/dependencies/Boost_Sunshine.cmake`: accept a newer system Boost (MSYS2 has 1.92) instead of `EXACT` 1.89.
 - `src/crypto.cpp`: OpenSSL 4 const-correctness (ASN1 accessors, `const_cast` for `X509_NAME`).

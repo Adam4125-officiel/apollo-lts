@@ -60,8 +60,12 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
   in-tree. Rolling MSYS2 means future breakage is likely; consider pinning if it recurs.
 - Build is ~10 min on `windows-2022`. Artifacts: `Apollo.exe` (NSIS), `Apollo.zip`, `SHA256SUMS.txt`, in one artifact
   `apollo-lts-windows` (~38 MB). Non-tag builds use version `1.0.0-dev.0-g<sha>`; tag builds use the tag.
-- **Unit tests are not in CI.** `tests/unit/test_http_pairing.cpp` does not compile against `src/nvhttp.h`
-  (`clientpairingsecret` signature changed; tests still pass an `add_cert` queue). Follow-up: fix the tests, then
-  re-add a `build-tests` job (`-DBUILD_TESTS=ON`, `ninja test_sunshine`, run `tests/test_sunshine.exe`, skipping any
-  GPU/display tests).
+- **Unit tests run in CI** (since PR #2): `-DBUILD_TESTS=ON`, then `build/tests/test_sunshine.exe` before packaging.
+  The build takes ~16 min with tests. `test_http_pairing.cpp` was updated to Apollo's `clientpairingsecret()`.
+  Excluded with `--gtest_filter` because they already fail on unmodified Apollo master (stale upstream tests, not
+  regressions; fixing them is out of scope):
+  - `ConfigConsistencyTest.*`: compares upstream's config docs/UI files, which Apollo changed.
+  - `MdnsInstanceNameTests/*`: expects Sunshine's default instance name.
+  - `DisplayDeviceConfigTest/ParseRefreshRateOption.*`, `DisplayDeviceConfigTest/DisplayModeRemapping.*`: expect
+    upstream's display-mode parsing/remapping; Apollo changed it.
 - The `release` job is untested (needs a tag, which requires owner OK).
