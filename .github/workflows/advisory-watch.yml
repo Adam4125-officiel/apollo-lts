@@ -1,0 +1,76 @@
+name: Advisory watch
+
+# Opens one issue per upstream security advisory that is neither mentioned in the tracker nor in any issue.
+on:
+  schedule:
+    - cron: '17 5 * * 1'  # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: advisory-watch  # two parallel runs could open duplicate issues
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Open issues for untracked advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TRACKER: docs/lts/SECURITY-BACKPORTS.md
+        run: |
+          set -euo pipefail
+          test -s "$TRACKER"
+          tmp=$(mktemp -d)
+
+          # Fetch everything first, so that any API error fails the run before an issue is created.
+          for repo in SunshineStream/Sunshine ClassicOldSong/Apollo; do
+            gh api --paginate "repos/$repo/security-advisories?state=published&per_page=100" \
+              --jq '.[] | @base64' > "$tmp/${repo##*/}.b64"
+            echo "$repo: $(wc -l < "$tmp/${repo##*/}.b64") published advisories"
+          done
+
+          # Full listing instead of the search API: the search index lags and could cause duplicates.
+          gh issue list --state all --limit 5000 --json title,body \
+            --jq '.[] | .title, .body' > "$tmp/issues.txt"
+
+          if ! gh label list --limit 200 --json name --jq '.[].name' | grep -qix security; then
+            gh label create security --color B60205 --description "Security advisories and backports"
+          fi
+
+          created=0
+          : > "$tmp/seen"
+          cat "$tmp/Sunshine.b64" "$tmp/Apollo.b64" > "$tmp/all.b64"
+          while read -r row; do
+            adv=$(base64 -d <<< "$row")
+            id=$(jq -r .ghsa_id <<< "$adv")
+            if grep -qiF -- "$id" "$TRACKER"; then echo "$id: in tracker"; continue; fi
+            if grep -qiF -- "$id" "$tmp/issues.txt" "$tmp/seen"; then echo "$id: has an issue"; continue; fi
+
+            title=$(jq -r '"Security advisory: \(.ghsa_id) (\(.severity // "unknown")): \(.summary)" | .[0:250]' <<< "$adv")
+            # Metadata only. The advisory description is deliberately not copied (it can contain exploit details).
+            jq -r '
+              "- Advisory: \(.html_url)",
+              "- Severity: \(.severity // "unknown")",
+              "- Published: \(.published_at)",
+              "- Affected versions:",
+              (if (.vulnerabilities // []) == [] then "  - not stated"
+               else (.vulnerabilities[] |
+                 "  - `\(.package.name // "package not stated")`: affected `\(.vulnerable_version_range // "not stated")`, patched `\(.patched_versions // "not stated")`")
+               end),
+              "",
+              "- [ ] Assess applicability to apollo-lts (does the vulnerable code path exist?)",
+              "- [ ] Backport the fix (branch `sec/\(.ghsa_id)`), or record why it does not apply",
+              "- [ ] Update `docs/lts/SECURITY-BACKPORTS.md`"
+            ' <<< "$adv" > "$tmp/body.md"
+            gh issue create --title "$title" --body-file "$tmp/body.md" --label security
+            echo "$id" >> "$tmp/seen"
+            created=$((created + 1))
+          done < "$tmp/all.b64"
+          echo "Issues created: $created" | tee -a "$GITHUB_STEP_SUMMARY"

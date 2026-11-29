@@ -5,7 +5,14 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+- Weekly advisory watch (`advisory-watch.yml`): opens an issue for each upstream security advisory that is not yet
+  tracked.
+- Weekly scheduled Windows build; a failure opens or updates the issue "Scheduled build failing".
+
+### Changed
+- Security tracker: added four 2024 Sunshine advisories that were missing (jqph-8cp5-g874, r3rw-mx4q-7vfp,
+  v8gw-jw28-v55m, 6rg7-7m3w-w5wc). All fixes are already in Apollo (verified in code); no code change.
 
 ## v1.0.0-rc.1 (2026-11-29, pre-release, not human-tested)
 
