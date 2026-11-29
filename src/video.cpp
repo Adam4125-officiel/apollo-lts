@@ -826,9 +826,8 @@ namespace video {
       },
       {
         // SDR-specific options
-        {"profile"s, [](const config_t &cfg) {
-           if (cfg.profile == 66) return "baseline"s;
-           if (cfg.profile == 77) return "main"s;
+        // apollo-lts: upstream c71ea0a8 reads cfg.profile, which config_t does not have (build break); use "high"
+        {"profile"s, [](const config_t &) {
            return "high"s;
          }},
       },
