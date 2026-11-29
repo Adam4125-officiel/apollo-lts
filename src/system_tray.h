@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include <string>  // apollo-lts
+
 /**
  * @brief Handles the system tray icon and notification system.
  */
@@ -82,6 +84,17 @@ namespace system_tray {
   void update_tray_paired(std::string device_name);
 
   void update_tray_client_connected(std::string client_name);
+
+  /**
+   * @brief apollo-lts: a verified update is pending. Shows the "Update now (X)" menu item.
+   * @param version The pending version.
+   * @param notify 0 = menu item only, 1 = "ready" notification, 2 = 3-day reminder notification.
+   *               Clicking a notification installs now (see updater::tray_install_now()).
+   */
+  void update_tray_update_ready(const std::string &version, int notify);
+
+  /// apollo-lts: no update is pending any more; hides the "Update now" menu item.
+  void update_tray_update_cleared();
   /**
    * @brief Initializes and runs the system tray in a separate thread.
    * @return 0 if initialization was successful, non-zero otherwise.

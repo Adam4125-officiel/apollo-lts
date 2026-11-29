@@ -55,6 +55,7 @@
   #include "process.h"
   #include "network.h"
   #include "src/entry_handler.h"
+  #include "src/updater/updater.h"  // apollo-lts
 
 using namespace std::literals;
 
@@ -89,6 +90,12 @@ namespace system_tray {
 
     proc::proc.terminate();
     platf::restart();
+  }
+
+  // apollo-lts: "Update now (X)" menu item (auto-update, docs/lts/FEATURE-auto-update.md)
+  static void tray_update_now_cb([[maybe_unused]] struct tray_menu *item) {
+    BOOST_LOG(info) << "Updater: \"update now\" clicked in the system tray"sv;
+    updater::tray_install_now();
   }
 
   void tray_quit_cb([[maybe_unused]] struct tray_menu *item) {
@@ -134,6 +141,7 @@ namespace system_tray {
   #endif
         {.text = "Restart", .cb = tray_restart_cb},
         {.text = "Quit", .cb = tray_quit_cb},
+        {.text = nullptr, .cb = tray_update_now_cb},  // apollo-lts: hidden (acts as the end) until an update is pending
         {.text = nullptr}
       },
     .iconPathCount = 4,
@@ -408,6 +416,69 @@ namespace system_tray {
     tray.notification_text = msg;
     tray.notification_icon = TRAY_ICON;
     tray.tooltip = PROJECT_NAME;
+    tray_update(&tray);
+  }
+
+  // apollo-lts: auto-update notifications and menu item
+  static struct tray_menu *find_update_menu_item() {
+    // Stop at the first terminator, so a menu truncated by hide_tray_controls stays truncated.
+    for (auto *m = tray.menu; m; ++m) {
+      if (m->cb == tray_update_now_cb) {
+        return m;
+      }
+      if (m->text == nullptr) {
+        return nullptr;
+      }
+    }
+    return nullptr;
+  }
+
+  void update_tray_update_ready(const std::string &version, int notify) {
+    if (!tray_initialized) {
+      return;
+    }
+    static std::string menu_text;
+    static std::string note_title;
+    static std::string note_text;
+    menu_text = "Update now (" + version + ")";
+    if (auto *item = find_update_menu_item()) {
+      item->text = menu_text.c_str();
+    }
+    tray.notification_title = nullptr;
+    tray.notification_text = nullptr;
+    tray.notification_cb = nullptr;
+    tray.notification_icon = nullptr;
+    tray_update(&tray);
+    if (notify == 0) {
+      return;
+    }
+    if (notify == 2) {
+      note_title = "Apollo update ready";
+      note_text = "apollo-lts " + version + " installs on next restart or when you step away. Click to update now.";
+    } else {
+      note_title = "apollo-lts " + version + " is ready";
+      note_text = "Click to update now.";
+    }
+    tray.notification_title = note_title.c_str();
+    tray.notification_text = note_text.c_str();
+    tray.notification_icon = TRAY_ICON;
+    tray.notification_cb = []() {
+      updater::tray_install_now();
+    };
+    tray_update(&tray);
+  }
+
+  void update_tray_update_cleared() {
+    if (!tray_initialized) {
+      return;
+    }
+    if (auto *item = find_update_menu_item()) {
+      item->text = nullptr;
+    }
+    tray.notification_title = nullptr;
+    tray.notification_text = nullptr;
+    tray.notification_cb = nullptr;
+    tray.notification_icon = nullptr;
     tray_update(&tray);
   }
 

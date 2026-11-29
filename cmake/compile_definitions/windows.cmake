@@ -95,6 +95,7 @@ list(PREPEND PLATFORM_LIBRARIES
         synchronization.lib
         userenv
         ws2_32
+        wtsapi32  # apollo-lts: auto-updater (WTSSendMessageW)
         wsock32
 )
 

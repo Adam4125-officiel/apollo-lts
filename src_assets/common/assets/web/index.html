@@ -66,6 +66,23 @@
         </div>
       </div>
     </div>
+    <!-- apollo-lts: auto-update (docs/lts/FEATURE-auto-update.md) -->
+    <div class="card p-2 my-4" v-if="autoUpdate">
+      <div class="card-body">
+        <h3>{{ $t('index.auto_update') }}</h3>
+        <div>{{ $t('index.auto_update_state') }}: <b>{{ $t('config.auto_update_' + autoUpdate.mode) }}</b>
+          · {{ $t('config.update_channel') }}: <b>{{ $t('config.update_channel_' + autoUpdate.channel) }}</b></div>
+        <div v-if="autoUpdate.mode === 'enabled' && !autoUpdate.auto_install && autoUpdate.blocked_reason" class="text-warning">{{ autoUpdate.blocked_reason }}</div>
+        <div>{{ $t('index.auto_update_last_check') }}: {{ autoUpdate.last_check ? new Date(autoUpdate.last_check * 1000).toLocaleString() : $t('index.auto_update_never') }}</div>
+        <div v-if="autoUpdate.last_result">{{ $t('index.auto_update_last_result') }}: {{ autoUpdate.last_result }}</div>
+        <div v-if="autoUpdate.installing" class="alert alert-info mt-2">{{ $t('index.auto_update_installing') }}</div>
+        <div v-else-if="autoUpdate.pending_version" class="alert alert-success mt-2 d-flex align-items-center justify-content-between">
+          <span>{{ $t('index.auto_update_ready', { version: autoUpdate.pending_version }) }}</span>
+          <button class="btn btn-success ms-2" :disabled="updateRequested" @click="updateNow(false)">{{ $t('index.auto_update_now') }}</button>
+        </div>
+        <div v-if="updateError" class="alert alert-danger mt-2">{{ updateError }}</div>
+      </div>
+    </div>
     <!-- Resources -->
     <div class="my-4">
       <Client-Card></Client-Card>
@@ -97,6 +114,9 @@
         preReleaseVersion: null,
         loading: true,
         logs: null,
+        autoUpdate: null,  // apollo-lts
+        updateRequested: false,
+        updateError: null,
       }
     },
     async created() {
@@ -119,11 +139,46 @@
         console.error(e);
       }
       try {
+        // apollo-lts: auto-update state from the service
+        this.autoUpdate = await fetch("./api/update").then((r) => r.ok ? r.json() : null).catch(() => null);
+      } catch (e) {
+        console.error(e);
+      }
+      try {
         this.logs = (await fetch("./api/logs").then(r => r.text()))
       } catch (e) {
         console.error(e);
       }
       this.loading = false;
+    },
+    methods: {
+      // apollo-lts: "Update now". The server decides whether a stream is active; confirm before disconnecting it.
+      async updateNow(confirmStreaming) {
+        this.updateError = null;
+        this.updateRequested = true;
+        try {
+          const r = await fetch("./api/update/install", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ confirm_streaming: confirmStreaming }),
+          }).then((r) => r.json());
+          if (r.status) {
+            this.autoUpdate.installing = true;
+            return;
+          }
+          if (r.needs_confirmation && !confirmStreaming) {
+            if (window.confirm(this.$t('index.auto_update_confirm_streaming'))) {
+              return await this.updateNow(true);
+            }
+          } else {
+            this.updateError = r.error || this.$t('index.auto_update_failed');
+          }
+        } catch (e) {
+          console.error(e);
+          this.updateError = this.$t('index.auto_update_failed');
+        }
+        this.updateRequested = false;
+      },
     },
     computed: {
       installedVersionNotStable() {

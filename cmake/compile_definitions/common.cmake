@@ -102,6 +102,20 @@ set(SUNSHINE_TARGET_FILES
         "${CMAKE_SOURCE_DIR}/src/process.h"
         "${CMAKE_SOURCE_DIR}/src/display_overrides.cpp"  # apollo-lts
         "${CMAKE_SOURCE_DIR}/src/display_overrides.h"  # apollo-lts
+        "${CMAKE_SOURCE_DIR}/src/update_pubkeys.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/http.cpp"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/http.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/platform.cpp"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/platform.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/policy.cpp"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/policy.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/signature.cpp"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/signature.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/updater.cpp"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/updater.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/version.cpp"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/version.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/updater/helper_script.h"  # apollo-lts: auto-update
         "${CMAKE_SOURCE_DIR}/src/network.cpp"
         "${CMAKE_SOURCE_DIR}/src/network.h"
         "${CMAKE_SOURCE_DIR}/src/move_by_copy.h"

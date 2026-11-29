@@ -229,6 +229,25 @@ onMounted(() => {
               default="false"
     ></Checkbox>
 
+    <!-- apollo-lts: auto-update (docs/lts/FEATURE-auto-update.md) -->
+    <div class="mb-3">
+      <label for="auto_update" class="form-label">{{ $t('config.auto_update') }}</label>
+      <select id="auto_update" class="form-select" v-model="config.auto_update">
+        <option value="enabled">{{ $t('config.auto_update_enabled') }}</option>
+        <option value="notify">{{ $t('config.auto_update_notify') }}</option>
+        <option value="disabled">{{ $t('config.auto_update_disabled') }}</option>
+      </select>
+      <div class="form-text">{{ $t('config.auto_update_desc') }}</div>
+    </div>
+    <div class="mb-3">
+      <label for="update_channel" class="form-label">{{ $t('config.update_channel') }}</label>
+      <select id="update_channel" class="form-select" v-model="config.update_channel">
+        <option value="stable">{{ $t('config.update_channel_stable') }}</option>
+        <option value="rc">{{ $t('config.update_channel_rc') }}</option>
+      </select>
+      <div class="form-text">{{ $t('config.update_channel_desc') }}</div>
+    </div>
+
     <!-- Enable system tray -->
     <Checkbox class="mb-3"
               id="system_tray"

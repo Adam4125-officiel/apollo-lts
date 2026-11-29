@@ -39,6 +39,7 @@
 #include "process.h"
 #include "utility.h"
 #include "uuid.h"
+#include "updater/updater.h"  // apollo-lts
 
 #ifdef _WIN32
   #include "platform/windows/utils.h"
@@ -1368,6 +1369,66 @@ namespace confighttp {
   }
 
   /**
+   * @brief apollo-lts: auto-update state for the web UI home page.
+   * @param response The HTTP response object.
+   * @param request The HTTP request object.
+   */
+  void getUpdateStatus(resp_https_t response, req_https_t request) {
+    if (!authenticate(response, request)) {
+      return;
+    }
+
+    print_req(request);
+
+    auto output_tree = updater::status();
+    output_tree["status"] = true;
+    send_response(response, output_tree);
+  }
+
+  /**
+   * @brief apollo-lts: "Update now". Body: {"confirm_streaming": bool}. Nothing about the update comes from the
+   * client; the server re-checks whether a stream is active.
+   * @param response The HTTP response object.
+   * @param request The HTTP request object.
+   */
+  void installUpdate(resp_https_t response, req_https_t request) {
+    if (!validateContentType(response, request, "application/json") || !authenticate(response, request)) {
+      return;
+    }
+
+    print_req(request);
+
+    std::stringstream ss;
+    ss << request->content.rdbuf();
+    bool confirmed = false;
+    auto input_tree = nlohmann::json::parse(ss.str(), nullptr, false);
+    if (input_tree.is_object() && input_tree.contains("confirm_streaming") && input_tree["confirm_streaming"].is_boolean()) {
+      confirmed = input_tree["confirm_streaming"].get<bool>();
+    }
+
+    nlohmann::json output_tree;
+    switch (updater::request_install_now(confirmed)) {
+      case updater::install_now_e::started:
+        output_tree["status"] = true;
+        break;
+      case updater::install_now_e::needs_confirmation:
+        output_tree["status"] = false;
+        output_tree["needs_confirmation"] = true;
+        output_tree["error"] = "A stream is active and will disconnect.";
+        break;
+      case updater::install_now_e::nothing_pending:
+        output_tree["status"] = false;
+        output_tree["error"] = "No verified update is pending.";
+        break;
+      case updater::install_now_e::unavailable:
+        output_tree["status"] = false;
+        output_tree["error"] = "Automatic install is not available on this host.";
+        break;
+    }
+    send_response(response, output_tree);
+  }
+
+  /**
    * @brief Reset the display device persistence.
    * @param response The HTTP response object.
    * @param request The HTTP request object.
@@ -1618,6 +1679,8 @@ namespace confighttp {
     server.resource["^/api/restart$"]["POST"] = restart;
     server.resource["^/api/quit$"]["POST"] = quit;
     server.resource["^/api/reset-display-device-persistence$"]["POST"] = resetDisplayDevicePersistence;
+    server.resource["^/api/update$"]["GET"] = getUpdateStatus;  // apollo-lts: auto-update
+    server.resource["^/api/update/install$"]["POST"] = installUpdate;  // apollo-lts: auto-update
     server.resource["^/api/password$"]["POST"] = savePassword;
     server.resource["^/api/clients/unpair-all$"]["POST"] = unpairAll;
     server.resource["^/api/clients/list$"]["GET"] = getClients;

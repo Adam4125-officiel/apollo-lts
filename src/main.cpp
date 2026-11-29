@@ -21,6 +21,7 @@
 #include "process.h"
 #include "system_tray.h"
 #include "upnp.h"
+#include "updater/updater.h"  // apollo-lts
 #include "uuid.h"
 #include "video.h"
 
@@ -462,10 +463,14 @@ int main(int argc, char *argv[]) {
 #endif
   }
 
+  updater::start();  // apollo-lts: auto-update (docs/lts/FEATURE-auto-update.md)
+
   mainThreadLoop(shutdown_event);
 
   // Wait for shutdown, this is not necessary when we're using the main event loop
   shutdown_event->view();
+
+  updater::stop();  // apollo-lts
 
   httpThread.join();
   configThread.join();

@@ -288,6 +288,10 @@ namespace config {
     std::vector<prep_cmd_t> prep_cmds;
     std::vector<prep_cmd_t> state_cmds;
     std::vector<server_cmd_t> server_cmds;
+
+    // apollo-lts: auto-update (docs/lts/FEATURE-auto-update.md)
+    std::string auto_update = "enabled";  ///< enabled | notify | disabled
+    std::string update_channel = "stable";  ///< stable | rc
   };
 
   extern video_t video;
