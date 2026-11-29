@@ -24,6 +24,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 - `src/crypto.cpp`: OpenSSL 4 const-correctness (ASN1 accessors, `const_cast` for `X509_NAME`).
 - `src/video.cpp`: AMF `profile` option read a nonexistent `config_t::profile`; now always `"high"`.
 
+### Security
+- GHSA-26q2-58j6-qmvv (out-of-bounds heap write via malformed input packets) and GHSA-6w33-pjh7-p77c (Unicode input
+  packet over-read): input packets are validated before queueing. Backport of Sunshine `1583e7c4`.
+
 ### Inherited from Apollo master (not in any Apollo release)
 - Backport of GHSA-ph75-mgxh-mv57 / CVE-2026-32253 (critical: authentication bypass via improper client certificate
   validation).
