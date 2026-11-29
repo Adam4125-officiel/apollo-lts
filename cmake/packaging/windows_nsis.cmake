@@ -6,10 +6,12 @@ set(CPACK_NSIS_INSTALLED_ICON_NAME "${PROJECT__DIR}\\\\${PROJECT_EXE}")
 # apollo-lts: back up config and run the old uninstaller silently, before anything is changed.
 # Replaces CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL (which runs the old uninstaller in .onInit, where no
 # hook exists to back up first). CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS is too late: with components, the
-# component sections (file copy) come before "-Core installation". CPACK_NSIS_DEFINES is inserted at top
-# level before all sections, so this hidden section runs first. See docs/lts/DECISIONS.md.
-set(CPACK_NSIS_DEFINES
-        "${CPACK_NSIS_DEFINES}
+# component sections (file copy) come before "-Core installation". CPACK_NSIS_INSTALLATION_TYPES is
+# inserted at top level right before the component sections, and CPack only fills it when install types are
+# defined (this project defines none), so this hidden section runs first. If install types are ever added,
+# put the generated InstType lines here too. CI checks the section order. See docs/lts/DECISIONS.md.
+set(CPACK_NSIS_INSTALLATION_TYPES
+        "
         Section '-apollo-lts upgrade safety'
         ; apollo-lts: upgrade safety (docs/lts/DECISIONS.md). Runs before any file is installed or uninstalled.
         ; 1. Back up the existing config folder to config-backup-<timestamp> (Administrators/SYSTEM only).
@@ -133,7 +135,7 @@ set(CPACK_NSIS_DELETE_ICONS_EXTRA
 
 # Checking for previous installed versions
 # apollo-lts: OFF; the old uninstaller is run silently from the "-apollo-lts upgrade safety" section after
-# the config backup (see CPACK_NSIS_DEFINES above).
+# the config backup (see CPACK_NSIS_INSTALLATION_TYPES above).
 set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL "OFF")
 
 # set(CPACK_NSIS_HELP_LINK "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html")
