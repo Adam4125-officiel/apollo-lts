@@ -7,7 +7,7 @@ decisions taken (DECISIONS.md #20–#29).
 
 ## Why
 
-The owner and the friends who use apollo-lts configure it once and never open the web UI again. A notification banner
+Typical installs are configured once and the web UI is never opened again. A notification banner
 won't get anyone patched. Security fixes only help if they install themselves.
 
 ## Requirements

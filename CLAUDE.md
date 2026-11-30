@@ -18,7 +18,7 @@ It exists for exactly two reasons:
 Owner-approved extension (DECISIONS #20): **silent auto-update** so security fixes reach hosts nobody looks at
 (see `docs/lts/FEATURE-auto-update.md`).
 
-It is used as a **drop-in replacement** for Apollo 0.4.6 on the owner's Windows 11 PC **and on friends' PCs**.
+It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 
 ## Current state (keep this section current)
 
@@ -29,9 +29,9 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on the owner's Windows 
   and hideable built-in Virtual Display entry, signed silent auto-update with rollback and "check now", installer
   upgrade safety (config backup, keeps the install folder), French UI strings, apollo-lts links/publisher, weekly
   advisory watcher and scheduled build, ccache CI.
-- **Auto-update makes every stable release reach friends' PCs within ~a day, unattended.** Treat each stable tag
+- **Auto-update makes every stable release reach every installed host within ~a day, unattended.** Treat each stable tag
   like a deployment to machines nobody watches.
-- The owner's PC runs the **`rc` update channel** (gets RCs first); friends run **`stable`**.
+- The owner's test host runs the **`rc` update channel** (gets RCs first); regular installs run **`stable`**.
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.
