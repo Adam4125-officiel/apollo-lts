@@ -5,6 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+_Nothing yet._
+
+## v1.0.0-rc.4 (2026-11-30, pre-release, not human-tested)
+
+
 ### Fixed
 - The "update ready" tray notification could be lost without a trace: Windows doesn't accept notifications while the
   screen is locked or a full-screen app runs, the tray library then drops them silently, and the updater tried only
