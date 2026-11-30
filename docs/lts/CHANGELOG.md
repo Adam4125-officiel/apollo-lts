@@ -10,6 +10,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   "apollo-lts on GitHub", "Releases" and "Report a security issue" buttons; "Discussions" became "Issues / support"),
   the "Get support" URL in the log, and the project homepage in the build metadata. Upstream wiki links are labelled
   as such; other upstream documentation and credit links are unchanged (en + fr).
+- The publisher shown by Windows (installed apps list, `sunshine.exe` file details) and in the log is now
+  "apollo-lts (unofficial Apollo fork)", linking to this repo; builds are unofficial and unsigned. Copyright and
+  license credit stays with the original authors. Product name, install directory, uninstall key, service and exe
+  name are unchanged. The secondary registry key `HKLM\Software\<publisher>\Apollo` moves with the publisher name.
 
 ## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
 

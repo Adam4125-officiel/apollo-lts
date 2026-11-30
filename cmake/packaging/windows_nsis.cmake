@@ -141,9 +141,10 @@ set(CPACK_NSIS_DELETE_ICONS_EXTRA
 # the config backup (see CPACK_NSIS_INSTALLATION_TYPES above).
 set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL "OFF")
 
-# set(CPACK_NSIS_HELP_LINK "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html")
-# set(CPACK_NSIS_URL_INFO_ABOUT "${CMAKE_PROJECT_HOMEPAGE_URL}")
-# set(CPACK_NSIS_CONTACT "${CMAKE_PROJECT_HOMEPAGE_URL}/support")
+# apollo-lts: links shown for the installed app in Windows settings
+set(CPACK_NSIS_HELP_LINK "${SUNSHINE_PUBLISHER_ISSUE_URL}")
+set(CPACK_NSIS_URL_INFO_ABOUT "${SUNSHINE_PUBLISHER_WEBSITE}")
+set(CPACK_NSIS_CONTACT "${SUNSHINE_PUBLISHER_ISSUE_URL}")
 
 # set(CPACK_NSIS_MENU_LINKS
 #         "https://docs.lizardbyte.dev/projects/sunshine" "Sunshine documentation"

@@ -18,13 +18,16 @@ BEGIN
     BEGIN
         BLOCK "040904E4"
         BEGIN
-            VALUE "CompanyName",      TOSTRING(PROJECT_VENDOR)
+            // apollo-lts: literal, because windres mishandles -D values containing spaces. Keep in sync with
+            // SUNSHINE_PUBLISHER_NAME and SUNSHINE_PUBLISHER_WEBSITE (cmake/prep/options.cmake).
+            VALUE "CompanyName",      "apollo-lts (unofficial Apollo fork)"
+            VALUE "Comments",         "Unofficial build, not published by the Apollo authors. https://github.com/Adam4125-officiel/apollo-lts"
             VALUE "FileDescription",  TOSTRING(PROJECT_NAME)
             VALUE "FileVersion",      TOSTRING(PROJECT_VERSION)
             VALUE "InternalName",     TOSTRING(PROJECT_NAME)
             VALUE "ProductName",      TOSTRING(PROJECT_NAME)
             VALUE "ProductVersion",   TOSTRING(PROJECT_VERSION)
-            VALUE "LegalCopyright",   "https://raw.githubusercontent.com/ClassicOldSong/Apollo/master/LICENSE"
+            VALUE "LegalCopyright",   "Copyright (C) the Apollo and Sunshine authors. GPL-3.0: https://raw.githubusercontent.com/ClassicOldSong/Apollo/master/LICENSE"
         END
     END
 
