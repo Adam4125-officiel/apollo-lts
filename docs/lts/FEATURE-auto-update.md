@@ -273,6 +273,11 @@ If both keys are lost, hosts must be updated by hand once (install a build with 
   only with a controller could still look idle after 30 min.
 - A rollback runs the previous installer with only `/S`. If that version predates the custom-folder fix (rc.2 or
   earlier, or an rc.3 built without it), a host installed in a custom folder lands in the default folder on that
+- "notification shown" means it was sent while Windows accepted notifications. The tray library ignores the result of
+  `Shell_NotifyIcon`, so delivery isn't confirmed. Windows may still suppress it by its own settings, and another
+  Apollo notification can replace it. A notification replaced or missed on screen is only repeated by the reminder.
+- A rollback runs the previous installer with only `/S`. If that version predates the custom-folder fix (rc.3 or
+  earlier), a host installed in a custom folder lands in the default folder on that
   rollback. Default-folder installs aren't affected.
 - "notification shown" means it was sent while Windows accepted notifications. The tray library ignores the result of
   `Shell_NotifyIcon`, so delivery isn't confirmed. Windows may still suppress it by its own settings, and another

@@ -12,6 +12,9 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   update is installable, counts a 3-day reminder only when sent, and logs every attempt. (This is the likely cause of
   the missing rc.3 notification; the rc.2 log can't prove it.) A host needs this build to benefit: updating *to* it
   still runs the older notification code.
+- Upgrading an install in a custom folder (from upstream Apollo or an earlier apollo-lts, including silent
+  auto-update) now stays in that folder. Before, a silent upgrade installed into the default folder and left the config
+  behind; this predates apollo-lts. `/D=` still chooses another folder.
 
 ## v1.0.0-rc.3 (2026-11-30, pre-release, not human-tested)
 
@@ -33,11 +36,6 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   "apollo-lts (unofficial Apollo fork)", linking to this repo; builds are unofficial and unsigned. Copyright and
   license credit stays with the original authors. Product name, install directory, uninstall key, service and exe
   name are unchanged. The secondary registry key `HKLM\Software\<publisher>\Apollo` moves with the publisher name.
-
-### Fixed
-- Upgrading an install in a custom folder (from upstream Apollo or an earlier apollo-lts, including silent
-  auto-update) now stays in that folder. Before, a silent upgrade installed into the default folder and left the config
-  behind; this predates apollo-lts. `/D=` still chooses another folder.
 
 ## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
 
