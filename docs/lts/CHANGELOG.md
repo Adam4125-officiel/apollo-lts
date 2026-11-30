@@ -28,6 +28,11 @@ _Nothing yet._
   license credit stays with the original authors. Product name, install directory, uninstall key, service and exe
   name are unchanged. The secondary registry key `HKLM\Software\<publisher>\Apollo` moves with the publisher name.
 
+### Fixed
+- Upgrading an install in a custom folder (from upstream Apollo or an earlier apollo-lts, including silent
+  auto-update) now stays in that folder. Before, a silent upgrade installed into the default folder and left the config
+  behind; this predates apollo-lts. `/D=` still chooses another folder.
+
 ## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
 
 
