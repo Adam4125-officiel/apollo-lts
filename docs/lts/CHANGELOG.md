@@ -5,6 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+_Nothing yet._
+
+## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
+
+
 ### Added
 - Per-app `revert-on-disconnect` (`true`/`false`) in `display-overrides`, with an app editor field (en + fr). It
   overrides the global `dd_config_revert_on_disconnect` for that app. Absent behaves as before. See
