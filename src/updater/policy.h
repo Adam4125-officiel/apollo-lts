@@ -137,6 +137,56 @@ namespace updater {
    */
   bool should_remind(std::chrono::system_clock::time_point now, std::chrono::system_clock::time_point ready_since, std::optional<std::chrono::system_clock::time_point> last_reminder);
 
+  enum class notice_e {
+    none,  ///< Nothing to show.
+    ready,  ///< "Update X is ready."
+    reminder,  ///< "Still waiting" reminder.
+  };
+
+  struct notice_inputs_t {
+    mode_e mode = mode_e::enabled;
+    bool installable = false;  ///< A verified update and a verified rollback copy exist, and auto-install works.
+    bool ready_owed = false;  ///< The "ready" notification has not been shown yet.
+    std::chrono::system_clock::time_point now;
+    /// When the user was first told, or the update became ready if later: what reminders count from.
+    std::chrono::system_clock::time_point waiting_since;
+    std::optional<std::chrono::system_clock::time_point> last_reminder;  ///< Last reminder actually shown.
+  };
+
+  /**
+   * @brief Which update notification is due. Only `enabled` notifies, and only about an installable update. An
+   * owed "ready" notification wins over a reminder.
+   */
+  notice_e due_notice(const notice_inputs_t &in);
+
+  /**
+   * @brief Why Windows won't show a notification now, from `SHQueryUserNotificationState`.
+   * The tray library silently drops notifications in every state but "accepts notifications".
+   * @param state A `QUERY_USER_NOTIFICATION_STATE` value.
+   * @return Empty if notifications are accepted.
+   */
+  std::string_view notification_blocker(int state);
+
+  /// Logs a repeatedly deferred notification only when what is deferred, or why, changes.
+  class deferral_log_t {
+  public:
+    /// True if this deferral differs from the previous one.
+    bool should_log(const std::string &what_and_why) {
+      if (what_and_why == last_) {
+        return false;
+      }
+      last_ = what_and_why;
+      return true;
+    }
+
+    void reset() {
+      last_.clear();
+    }
+
+  private:
+    std::string last_;
+  };
+
   /// Minimum time between two manual ("Check now") checks: GitHub's unauthenticated API allows 60 requests/hour.
   inline constexpr std::chrono::seconds FORCED_CHECK_INTERVAL {60};
 

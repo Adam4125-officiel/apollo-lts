@@ -9,6 +9,7 @@
     #define WIN32_LEAN_AND_MEAN
     #include <accctrl.h>
     #include <aclapi.h>
+    #include <shellapi.h>  // apollo-lts: SHQueryUserNotificationState (excluded by WIN32_LEAN_AND_MEAN)
     #include "platform/windows/utils.h"
     #define TRAY_ICON WEB_DIR "images/apollo.ico"
     #define TRAY_ICON_PLAYING WEB_DIR "images/apollo-playing.ico"
@@ -55,6 +56,7 @@
   #include "process.h"
   #include "network.h"
   #include "src/entry_handler.h"
+  #include "src/updater/policy.h"  // apollo-lts
   #include "src/updater/updater.h"  // apollo-lts
 
 using namespace std::literals;
@@ -446,24 +448,52 @@ namespace system_tray {
     return nullptr;
   }
 
-  void update_tray_update_ready(const std::string &version, int notify) {
+  // apollo-lts: the tray library drops a notification without any error unless Windows accepts notifications
+  // right now, so check that ourselves: the caller can then log it and retry.
+  static std::string notification_deferral() {
     if (!tray_initialized) {
-      return;
+      return "the system tray is not ready";
     }
-    static std::string menu_text;
-    menu_text = "Update now (" + version + ")";
-    if (auto *item = find_update_menu_item()) {
-      item->text = menu_text.c_str();
+  #ifdef _WIN32
+    QUERY_USER_NOTIFICATION_STATE state {};
+    if (const HRESULT result = SHQueryUserNotificationState(&state); result != S_OK) {
+      return std::format("SHQueryUserNotificationState failed (0x{:08x})", static_cast<std::uint32_t>(result));
     }
+    return std::string {updater::notification_blocker(static_cast<int>(state))};
+  #else
+    return {};
+  #endif
+  }
+
+  static void clear_tray_notification() {
     tray.notification_title = nullptr;
     tray.notification_text = nullptr;
     tray.notification_cb = nullptr;
     tray.notification_icon = nullptr;
     tray_update(&tray);
-    if (notify == 0) {
-      return;
+  }
+
+  std::string update_tray_update_menu(const std::string &version) {
+    if (!tray_initialized) {
+      return "the system tray is not ready";
     }
-    if (notify == 2) {
+    auto *item = find_update_menu_item();
+    if (!item) {
+      return "tray controls are hidden";
+    }
+    static std::string menu_text;
+    menu_text = "Update now (" + version + ")";
+    item->text = menu_text.c_str();
+    clear_tray_notification();
+    return {};
+  }
+
+  std::string update_tray_update_ready(const std::string &version, bool reminder) {
+    if (auto why = notification_deferral(); !why.empty()) {
+      return why;
+    }
+    clear_tray_notification();
+    if (reminder) {
       update_note_title = "Apollo update ready";
       update_note_text = "apollo-lts " + version + " installs on next restart or when you step away. Click to update now.";
     } else {
@@ -481,26 +511,24 @@ namespace system_tray {
       updater::tray_install_now();
     };
     tray_update(&tray);
+    return {};
   }
 
-  void update_tray_update_message(const std::string &text) {
-    if (!tray_initialized) {
-      return;
+  std::string update_tray_update_message(const std::string &text) {
+    if (auto why = notification_deferral(); !why.empty()) {
+      return why;
     }
     static std::string title;
     static std::string message;
     title = "Apollo update check";
     message = text;
-    tray.notification_title = nullptr;
-    tray.notification_text = nullptr;
-    tray.notification_cb = nullptr;
-    tray.notification_icon = nullptr;
-    tray_update(&tray);
+    clear_tray_notification();
     // The library may keep the previous callback; ours checks the title before installing.
     tray.notification_title = title.c_str();
     tray.notification_text = message.c_str();
     tray.notification_icon = TRAY_ICON;
     tray_update(&tray);
+    return {};
   }
 
   void update_tray_update_cleared() {
