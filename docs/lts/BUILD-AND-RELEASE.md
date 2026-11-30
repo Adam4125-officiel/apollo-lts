@@ -46,6 +46,31 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
   has not run on GitHub yet (its script was tried locally with a stubbed `gh`).
 - `advisory-watch.yml`: weekly upstream advisory check, see `UPSTREAM-SYNC.md`.
 
+## Faster builds (caching and skipped runs)
+
+- **ccache** (`mingw-w64-ucrt-x86_64-ccache`, used as CMake's C/C++ compiler launcher). The cache directory is in the
+  runner's temp folder, limited to 500 MB, and saved with `actions/cache` right after the build, even if tests or
+  packaging fail. Key: OS, branch, hash of `CMakeLists.txt`, `cmake/**`, `tests/CMakeLists.txt` and the workflow, plus
+  run ID and attempt (cache entries are immutable). A run restores the newest match for its branch, then `master`'s.
+  `CCACHE_COMPILERCHECK=content` makes a new MSYS2 compiler miss. `ccache -svv` prints statistics after each build.
+- Every commit changes the version `-D` flags on all files, so hits across commits come from ccache's
+  **preprocessor mode** (the file is still preprocessed). Files that use the version are recompiled.
+- **Tag builds use no ccache and no npm cache:** release binaries are compiled from source.
+- The **weekly scheduled run** recompiles everything (`CCACHE_RECACHE`) and refreshes the cache.
+- **Storage:** every run saves its own entry (one full build was about 115 MB on 2026-11-30). GitHub evicts entries
+  unused for 7 days, and the least recently used ones above 10 GB per repository. `master` can't read PR caches, so
+  the first `master` build after the cache is introduced is cold.
+- **What the cache can contain:** compiler outputs and ccache's own metadata. The `build` job reads no secrets, and
+  the `sign` and `publish` jobs use no cache. GitHub does not let `master` or tags read caches saved by a PR.
+- **Other caches:** MSYS2 pacman packages (`setup-msys2`, already on before; `update: true` still upgrades them on
+  each run) and npm downloads (`setup-node`, keyed on `package.json` because `package-lock.json` is not committed).
+- **Skipped runs:** pull requests and `master` pushes in which *every* changed file matches `docs/**` or `*.md`
+  (repository root only) don't run the workflow, so `sign-selftest` is skipped too. A PR is judged by its whole diff.
+  Tag pushes ([GitHub doesn't evaluate path filters for them](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)),
+  scheduled and manual runs always build. `tests/CMakeLists.txt` copies `docs/configuration.md`, which only the
+  excluded `ConfigConsistencyTest` reads. There are no required status checks today; if some are added, skipped
+  workflows would leave them pending and block docs-only PRs.
+
 ## Release signing (auto-update)
 
 - On `v*` tags: `build` → `sign` → `publish` (details and rotation: `FEATURE-auto-update.md`). The `sign` job uses the
@@ -66,7 +91,8 @@ Expect the first runs to fail. Upstream hasn't built master in CI since the Suns
 
 ## Release checklist
 
-1. All PRs for the release are merged and CI is green on `master`.
+1. All PRs for the release are merged and CI is green on `master` (a docs-only head commit has no run of its own:
+   check the last run before it; the tag build is a full build).
 2. `docs/lts/CHANGELOG.md` has an entry; `SECURITY-BACKPORTS.md` is current.
 3. Owner OKs the tag → tag → CI produces a draft release.
 4. Owner installs the build and runs `TESTING.md`.
