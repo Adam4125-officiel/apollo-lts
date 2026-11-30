@@ -25,6 +25,7 @@
 #include <Simple-Web-Server/server_https.hpp>
 
 // local includes
+#include "builtin_vdisplay.h"  // apollo-lts
 #include "config.h"
 #include "confighttp.h"
 #include "crypto.h"
@@ -581,6 +582,14 @@ namespace confighttp {
       std::string content = file_handler::read_file(config::stream.file_apps.c_str());
       nlohmann::json file_tree = nlohmann::json::parse(content);
 
+      // apollo-lts: list the built-in Virtual Display entry so it can be edited
+#ifdef _WIN32
+      const bool vdisplay_driver_ok = proc::vDisplayDriverStatus == VDISPLAY::DRIVER_STATUS::OK;
+#else
+      const bool vdisplay_driver_ok = false;
+#endif
+      builtin_vdisplay::decorate_for_web(file_tree, vdisplay_driver_ok);
+
       file_tree["current_app"] = proc::proc.get_running_app_uuid();
       file_tree["host_uuid"] = http::unique_id;
       file_tree["host_name"] = config::nvhttp.sunshine_name;
@@ -641,6 +650,11 @@ namespace confighttp {
 
       // Read the input JSON from the request body.
       nlohmann::json inputTree = nlohmann::json::parse(ss.str());
+
+      // apollo-lts: only the user-editable settings of the built-in entry are stored
+      if (builtin_vdisplay::is_builtin_node(inputTree)) {
+        inputTree = builtin_vdisplay::sanitize_for_save(inputTree);
+      }
 
       // Read the existing apps file.
       std::string content = file_handler::read_file(config::stream.file_apps.c_str());

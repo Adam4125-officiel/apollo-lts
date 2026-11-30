@@ -69,6 +69,19 @@ Set the global options to `disabled`, give Desktop no overrides, and create "Vir
   - In the web UI, save each choice, reopen the editor, and check it is kept (`true`/`false` without quotes in
     `apps.json`; "Use global" removes the key).
 
+- [ ] D9. Built-in entry (from rc.3). Before changing anything, clients show "Virtual Display" as before.
+  - The web UI app list shows it last with a "Built-in" badge, a "Show to clients" switch and no Delete button. Its
+    editor has no command, working directory or detached commands.
+  - Open it and save without changes: nothing changes for clients, and no global prep command starts running.
+  - Set `configuration-option: ensure_only_display` on it, launch it from a client, and repeat D2 and D3. The
+    separate app you created only to hold overrides is no longer needed: delete it once this passes.
+  - Rename it: clients show the new name once, with no duplicate. A shortcut saved by app ID may need re-adding.
+  - Turn "Show to clients" off: it leaves the client app list (refresh the client); the other apps still launch.
+    Remote Input and Terminate (if input-only mode is on) still work, and so does a client's "virtual display" option
+    on another app. Launched from the web UI play button, it appears in the client list while running and can be
+    resumed and quit. Turn the switch on again: it comes back with its settings.
+  - Reorder other apps and save the order: it still works, and the built-in entry stays last.
+
 ## U. Auto-update (from `v1.0.0-rc.2`)
 
 Hardware described generically; scrub logs before sharing them. Updater lines in the Apollo log start with

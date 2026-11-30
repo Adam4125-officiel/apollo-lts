@@ -24,6 +24,7 @@
 #include <openssl/sha.h>
 
 // local includes
+#include "builtin_vdisplay.h"  // apollo-lts
 #include "config.h"
 #include "crypto.h"
 #include "display_device.h"
@@ -1273,6 +1274,8 @@ namespace proc {
     std::set<std::string> ids;
     std::vector<proc::ctx_t> apps;
     int i = 0;
+    // apollo-lts: the user's settings for the built-in Virtual Display entry, if stored
+    std::optional<nlohmann::json> stored_vdisplay;
 
     size_t fail_count = 0;
     do {
@@ -1303,6 +1306,14 @@ namespace proc {
 
         // Iterate over each application in the "apps" array.
         for (auto &app_node : tree["apps"]) {
+          // apollo-lts: settings of the built-in entry, never a normal app. Must not consume an index.
+          if (builtin_vdisplay::is_builtin_node(app_node)) {
+            if (!stored_vdisplay) {
+              stored_vdisplay = app_node;
+            }
+            continue;
+          }
+
           proc::ctx_t ctx;
           ctx.idx = std::to_string(i);
           ctx.uuid = app_node.at("uuid");
@@ -1449,6 +1460,7 @@ namespace proc {
         ids.clear();
         apps.clear();
         i = 0;
+        stored_vdisplay.reset();  // apollo-lts
 
         continue;
       }
@@ -1508,6 +1520,19 @@ namespace proc {
       ctx.auto_detach = true;
       ctx.wait_all = false;
       ctx.exit_timeout = 5s;
+
+      // apollo-lts: apply the user's settings of the built-in entry; without them it is as upstream
+      if (stored_vdisplay) {
+        builtin_vdisplay::apply_user_settings(
+          ctx,
+          *stored_vdisplay,
+          [&this_env](const std::string &value) {
+            return parse_env_val(this_env, value);
+          },
+          config::sunshine.prep_cmds,
+          config::sunshine.state_cmds
+        );
+      }
 
       auto possible_ids = calculate_app_id(ctx.name, ctx.image_path, i++);
       if (ids.count(std::get<0>(possible_ids)) == 0) {

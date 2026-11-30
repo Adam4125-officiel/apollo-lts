@@ -98,9 +98,56 @@ Implementation plan:
 
 ## Built-in "Virtual Display" entry
 
-The built-in entry (`VIRTUAL_DISPLAY_UUID`, created in `parse()` ~L1452) isn't stored in `apps.json`, so it
-can't hold overrides. **v1 decision:** users create their own app (e.g. "Virtual Desktop") with
-`"virtual-display": true` plus overrides. A later version may add a global setting for the built-in entry.
+`proc::parse()` synthesizes this entry (`VIRTUAL_DISPLAY_UUID`) when the virtual display driver is OK. Up to rc.2
+it couldn't be configured, so users needed a second app to hold overrides. From rc.3 it is editable
+(DECISIONS #30-#32). The logic is in `src/builtin_vdisplay.{h,cpp}`.
+
+**Storage.** An optional `apps.json` entry with `"uuid": "8902CB19-674A-403D-A587-41B092E900BA"` holds the user's
+settings. It is never loaded as a normal app (on any platform, even if the driver is down) and doesn't take an app
+index, so other apps keep their IDs. Without it, the built-in entry behaves exactly like upstream. If there are
+several, the first one counts.
+
+| Key | Default | Notes |
+|---|---|---|
+| `name`, `image-path` | "Virtual Display", `virtual_desktop.png` | Empty = default. Changing either changes the numeric app ID (as for any app). |
+| `display-overrides` | none | Includes `revert-on-disconnect`. |
+| `scale-factor` | 100 | 20-200 |
+| `gamepad` | "" (global) | |
+| `terminate-on-pause`, `allow-client-commands`, `use-app-identity`, `per-client-app-identity` | `false` | |
+| `prep-cmd`, `state-cmd` | none | |
+| `exclude-global-prep-cmd`, `exclude-global-state-cmd` | **`true`** | Unlike normal apps: upstream runs no global command for this entry. |
+| `hidden` | `false` | See below. Ignored on normal apps. |
+
+Values with a wrong type or out of range are logged and ignored. `virtual-display` is always true, and the entry
+never has a command, working directory, detached command or log file, whatever the file says.
+
+**`hidden: true`** only removes the entry from the client app list (`/applist`). The entry still exists inside the
+host. While it is running it is listed again, so clients can resume or quit it. It is **not** an access control:
+a client with launch permission that knows the UUID or ID (a saved shortcut or `.art` file) can still launch it.
+
+What was checked against the code (not run on Windows) for dependencies on the built-in entry:
+
+| Path | Depends on the entry? |
+|---|---|
+| Client virtual display requests (`virtualDisplay=1`, per-client "always use virtual display") | No: a session flag that works with any app (`proc_t::execute`). |
+| Headless mode, and no active display (`!allow_encoder_probing()`) | No: checked in `execute()` for any app. |
+| Startup encoder probe | No: uses its own temporary display (`PROBE_DISPLAY_UUID`). |
+| Remote Input and Terminate entries | No: own UUIDs. Their IDs don't change, because a hidden entry is still synthesized. |
+| App order and legacy ordering | A hidden entry is skipped like Terminate is; the others keep their relative order. |
+| Launch by UUID or ID, web UI play button, cover image | Use the internal app list, which still contains a hidden entry. |
+| Enabling display device support for per-app overrides (`main.cpp`) | Reads every `apps.json` entry, including the stored one. |
+
+No server code looks the entry up by UUID outside `parse()`. How a particular client app behaves when the entry is
+missing from its list can't be checked here.
+
+**Web UI and API.** `GET /api/apps` always lists the entry last (where clients see it), with `builtin: true`, when
+the driver is OK or settings are stored. The app list shows a "Built-in" badge and a "Show to clients" switch
+instead of Delete; the row can't be dragged and the editor only has the fields above. `POST /api/apps` keeps only
+those keys for this UUID. `/api/apps/delete` removes the stored entry, which resets it to defaults. Reorder may move
+the stored object inside the file, which has no effect.
+
+**Rollback.** The stored entry always contains a `name` and `virtual-display: true`, so rc.2 loads it as an ordinary
+virtual display app (shown next to its own built-in entry). It loses nothing, but ignores `hidden`.
 
 ## Interactions
 

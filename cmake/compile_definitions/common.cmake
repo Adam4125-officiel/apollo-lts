@@ -102,6 +102,8 @@ set(SUNSHINE_TARGET_FILES
         "${CMAKE_SOURCE_DIR}/src/process.h"
         "${CMAKE_SOURCE_DIR}/src/display_overrides.cpp"  # apollo-lts
         "${CMAKE_SOURCE_DIR}/src/display_overrides.h"  # apollo-lts
+        "${CMAKE_SOURCE_DIR}/src/builtin_vdisplay.cpp"  # apollo-lts
+        "${CMAKE_SOURCE_DIR}/src/builtin_vdisplay.h"  # apollo-lts
         "${CMAKE_SOURCE_DIR}/src/update_pubkeys.h"  # apollo-lts: auto-update
         "${CMAKE_SOURCE_DIR}/src/updater/http.cpp"  # apollo-lts: auto-update
         "${CMAKE_SOURCE_DIR}/src/updater/http.h"  # apollo-lts: auto-update

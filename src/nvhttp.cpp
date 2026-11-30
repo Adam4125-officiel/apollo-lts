@@ -1285,6 +1285,11 @@ namespace nvhttp {
           }
         }
 
+        // apollo-lts: a hidden app stays launchable by UUID and is listed while it runs, so clients can resume it
+        if (app.hidden && appid != current_appid) {
+          continue;
+        }
+
         std::string app_name;
         if (enable_legacy_ordering) {
           app_name = zwpad::pad_for_ordering(app.name, bits, i);

@@ -5,7 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+- The built-in "Virtual Display" entry is listed in the web UI with a "Built-in" badge and can be edited (name, image,
+  display overrides, scale factor, gamepad, session options, prep/state commands), so a separate app that only holds
+  display overrides is no longer needed. A "Show to clients" switch hides it from client app lists (en + fr). See
+  `FEATURE-per-app-display.md`.
 
 ## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
 

@@ -100,6 +100,7 @@ namespace proc {
     int  scale_factor;
     std::chrono::seconds exit_timeout;
     display_overrides::dd_overrides_t dd_overrides;  // apollo-lts: per-app display device overrides
+    bool hidden = false;  // apollo-lts: not listed to clients (only set for the built-in Virtual Display)
   };
 
   class proc_t {
