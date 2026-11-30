@@ -7,6 +7,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 _Nothing yet._
 
+## v1.0.0 (2026-11-30, stable)
+
+First stable release: same code as `v1.0.0-rc.4`, tested end to end by the owner on real hardware (install over Apollo 0.4.6 keeping config and pairings; per-app display D3/D9; auto-update U1 rc.2→rc.3→rc.4; bad signature rejected U2; automatic rollback U4; update notification U7). U3 (no auto-install while streaming) was skipped by owner decision; it is covered by unit tests only. See the rc entries below for the full change list.
+
 ## v1.0.0-rc.4 (2026-11-30, pre-release, not human-tested)
 
 

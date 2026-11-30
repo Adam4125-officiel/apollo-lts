@@ -40,6 +40,8 @@ Newest last. Don't reopen a decision without a new reason; add a new entry that 
 | 34 | 2026-11-30 | The installer finds an existing install with NSIS `InstallDirRegKey` on `Uninstall\Apollo` → `UninstallString` (NSIS strips quotes and the file name). No fallback to `Software\<vendor>\Apollo` or `InstallLocation`: the first is written and removed together with the uninstall key, the second is never written. CPack's template never read a stored folder, so this was not caused by #33. | Every version wrote this value, whatever the publisher. Applied at startup, so the folder page is right, and `/D=` wins without extra code. CI runs it with test installers. |
 | 35 | 2026-11-30 | Update notifications are owed until sent: the updater queries the Windows notification state itself (the tray library drops silently), retries, persists `ready_shown`, and notifies only once the rollback copy is verified. `third-party/tray` is not patched. | A one-time, unlogged attempt at a random unattended moment is easily lost. |
 
+| 36 | 2026-11-30 | Ship `v1.0.0` stable from the rc.4 code. U3 (no auto-install while streaming) skipped by the owner; covered by unit tests (safe-moment logic) only. | Owner decision after A, D3, D9, U1, U2, U4, U7 passed on real hardware. |
+
 ## Pending owner decisions
 
 - Whether to offer the per-app feature upstream to Apollo as a PR once stable.

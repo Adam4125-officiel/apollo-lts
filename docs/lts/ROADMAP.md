@@ -9,7 +9,7 @@ Update the status column in every PR that moves a phase forward.
 | 1b. First owner test | Owner installs the phase 1 build over Apollo 0.4.6 and runs `TESTING.md` sections A and S | Checklist passed; this already ships the 2026-05 critical fix | superseded: owner tests v1.0.0-rc.1 instead |
 | 2. Security backports | Port the 2026-09 advisories and confirm the older ones (`SECURITY-BACKPORTS.md`) | All rows `ported` or `n/a` with reasons | done (PR #4–#8), owner test pending |
 | 3. Per-app display feature | Implement `FEATURE-per-app-display.md`, resolve its open questions | Unit tests green; owner passes `TESTING.md` section D | done (PR #3, #9 installer), owner test pending |
-| 4. First release | `v1.0.0-rc.1` pre-release (CI-verified), then `v1.0.0` stable after the owner's end-to-end test | Stable published | `v1.0.0-rc.1` published 2026-11-29; `v1.0.0` after owner test |
+| 4. First release | `v1.0.0-rc.1` pre-release (CI-verified), then `v1.0.0` stable after the owner's end-to-end test | Stable published | `v1.0.0` stable published 2026-11-30 |
 | 4b. rc.2 | Per-app `revert-on-disconnect`; French translations of fork strings | Merged and CI green; owner passes `TESTING.md` D8 | in progress (PRs open) |
 | 4c. Auto-update | Silent signed auto-update per `FEATURE-auto-update.md` (owner-approved extension, DECISIONS #20), in `v1.0.0-rc.2` | Unit tests green; owner passes `TESTING.md` section U | implemented (`feat/auto-update`), owner test pending |
 | 4d. rc.3 | Editable built-in "Virtual Display" entry | CI green; owner passes `TESTING.md` D9 | in progress (PR open) |
