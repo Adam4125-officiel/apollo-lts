@@ -104,6 +104,7 @@
   import Navbar from './Navbar.vue'
   import ClientCard from './ClientCard.vue'
   import ResourceCard from './ResourceCard.vue'
+  import { REPO } from './project_links'  // apollo-lts
   import ApolloVersion from './apollo_version'
 
   console.log("Hello, Apollo!")
@@ -136,7 +137,7 @@
         console.log("Version: ", this.version.version)
         // apollo-lts: check this fork's releases, not upstream Apollo's. Notification only, no auto-install.
         // /releases/latest is 404 until a stable release exists, so a missing stable must not hide pre-releases.
-        const releasesApi = "https://api.github.com/repos/Adam4125-officiel/apollo-lts/releases";
+        const releasesApi = `https://api.github.com/repos/${REPO}/releases`;
         const latest = await fetch(releasesApi + "/latest").then((r) => r.ok ? r.json() : null).catch(() => null);
         this.githubVersion = latest && latest.tag_name ? new ApolloVersion(latest, null) : null;
         console.log("GitHub Version: ", this.githubVersion?.version)
