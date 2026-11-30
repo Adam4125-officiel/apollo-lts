@@ -5,7 +5,9 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-_Nothing yet._
+### Changed
+- CI: non-tag Windows builds cache compiler output (ccache) and npm downloads, and docs-only pull requests and
+  `master` pushes no longer build. Tag (release) builds use neither of the new caches. See `BUILD-AND-RELEASE.md`.
 
 ## v1.0.0-rc.4 (2026-11-30, pre-release, not human-tested)
 
