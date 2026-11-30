@@ -86,15 +86,24 @@ namespace system_tray {
   void update_tray_client_connected(std::string client_name);
 
   /**
-   * @brief apollo-lts: a verified update is pending. Shows the "Update now (X)" menu item.
-   * @param version The pending version.
-   * @param notify 0 = menu item only, 1 = "ready" notification, 2 = 3-day reminder notification.
-   *               Clicking a notification installs now (see updater::tray_install_now()).
+   * @brief apollo-lts: show the "Update now (X)" menu item, without a notification.
+   * @return Empty if the menu item is set, else why it isn't.
    */
-  void update_tray_update_ready(const std::string &version, int notify);
+  std::string update_tray_update_menu(const std::string &version);
 
-  /// apollo-lts: a notification about a manual update check. Clicking it does nothing.
-  void update_tray_update_message(const std::string &text);
+  /**
+   * @brief apollo-lts: show the "update ready" notification (or its reminder). Clicking it installs now (see
+   * updater::tray_install_now()). Call update_tray_update_menu() for the menu item.
+   * @return Empty if the notification was handed to Windows while it accepted notifications, else why it was
+   * not sent. Nothing is queued: the caller retries.
+   */
+  std::string update_tray_update_ready(const std::string &version, bool reminder);
+
+  /**
+   * @brief apollo-lts: a notification about a manual update check. Clicking it does nothing.
+   * @return As update_tray_update_ready().
+   */
+  std::string update_tray_update_message(const std::string &text);
 
   /// apollo-lts: no update is pending any more; hides the "Update now" menu item.
   void update_tray_update_cleared();

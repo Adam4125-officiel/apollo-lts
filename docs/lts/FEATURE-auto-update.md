@@ -202,7 +202,15 @@ channel=<stable|rc>
 - **Offline install:** if the pre-install re-check fails, the pending update is still dropped when it no longer fits
   the channel (e.g. switched from `rc` to `stable`) or is in `bad-versions.txt`.
 - **Reminder:** a pending update waiting 3+ days shows "Apollo update ready, installs on next restart or when you step
-  away" (then every 3 days).
+  away" (then every 3 days), counted from when the user was first told.
+- **Notification delivery** (owner test finding 2026-11-30: no "ready" notification for rc.3): the tray library
+  silently drops a notification unless `SHQueryUserNotificationState` says Windows accepts one right now (not while
+  the screen is locked, a full-screen app or game runs, and so on). So the updater checks that itself. The "ready"
+  notification is **owed** from the moment the update is installable (installer and rollback copy verified) and
+  retried every loop iteration (at most 30 s apart) until it can be sent; `ready_shown` in `state.json` keeps this
+  across restarts (absent = owed). A reminder counts only once sent. Log lines: `Updater: notification shown: …`,
+  `Updater: notification failed: …: <reason>; will retry` (only when the reason changes) and
+  `Updater: tray menu item … set` / `not set: <reason>`. Results of tray-started checks are logged too, not retried.
 - **Modes:** `disabled` = no scheduled check (only the health marker; manual checks below still work); `notify` = check
   and show "Update X available" in the web UI card, no download; `enabled` = everything above. Changing them needs a
   restart (like other settings).
@@ -266,6 +274,9 @@ If both keys are lost, hosts must be updated by hand once (install a build with 
 - A rollback runs the previous installer with only `/S`. If that version predates the custom-folder fix (rc.2 or
   earlier, or an rc.3 built without it), a host installed in a custom folder lands in the default folder on that
   rollback. Default-folder installs aren't affected.
+- "notification shown" means it was sent while Windows accepted notifications. The tray library ignores the result of
+  `Shell_NotifyIcon`, so delivery isn't confirmed. Windows may still suppress it by its own settings, and another
+  Apollo notification can replace it. A notification replaced or missed on screen is only repeated by the reminder.
 - `notify` mode relies on the web UI card; there is no tray notification for it.
 - The helper is PowerShell run as SYSTEM: an `AllSigned` machine policy would block it and Defender might flag it.
   Both fail safe (nothing installed), but then updates stop until resolved.

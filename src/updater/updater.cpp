@@ -58,7 +58,8 @@ namespace updater {
 
     struct pending_t: file_ref_t {
       std::int64_t ready_since = 0;
-      std::int64_t last_reminder = 0;
+      std::int64_t ready_shown = 0;  ///< When the "ready" notification was shown; 0 = still owed.
+      std::int64_t last_reminder = 0;  ///< Last reminder actually shown.
     };
 
     struct state_t {
@@ -125,9 +126,14 @@ namespace updater {
       return line;
     }
 
+    /// A one-off notification about a manual check; not retried.
     void tray_message([[maybe_unused]] const std::string &text) {
 #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
-      system_tray::update_tray_update_message(text);
+      if (const auto why = system_tray::update_tray_update_message(text); why.empty()) {
+        BOOST_LOG(info) << "Updater: notification shown: "sv << text;
+      } else {
+        BOOST_LOG(info) << "Updater: notification failed: "sv << text << " ("sv << why << ")"sv;
+      }
 #endif
     }
 
@@ -315,6 +321,8 @@ namespace updater {
             pending_t p;
             static_cast<file_ref_t &>(p) = *r;
             p.ready_since = j["pending"].value("ready_since", std::int64_t {0});
+            // Absent (older builds): owed. One notification too many beats a lost one.
+            p.ready_shown = j["pending"].value("ready_shown", std::int64_t {0});
             p.last_reminder = j["pending"].value("last_reminder", std::int64_t {0});
             s.pending = p;
           }
@@ -343,6 +351,7 @@ namespace updater {
           if (state_.pending) {
             j["pending"] = ref_to_json(*state_.pending);
             j["pending"]["ready_since"] = state_.pending->ready_since;
+            j["pending"]["ready_shown"] = state_.pending->ready_shown;
             j["pending"]["last_reminder"] = state_.pending->last_reminder;
           }
           if (state_.rollback) {
@@ -397,14 +406,11 @@ namespace updater {
         return in;
       }
 
-      /// notify: 0 = menu item only, 1 = "ready" balloon, 2 = 3-day reminder balloon.
-      void tray_ready([[maybe_unused]] const std::string &version, [[maybe_unused]] int notify) {
-#if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
-        system_tray::update_tray_update_ready(version, notify);
-#endif
-      }
-
       void tray_cleared() {
+        menu_version_.clear();
+        reshow_ready_ = false;
+        menu_log_.reset();
+        notice_log_.reset();
 #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
         system_tray::update_tray_update_cleared();
 #endif
@@ -623,7 +629,7 @@ namespace updater {
           s.last_result = "Update " + ref->version + " ready; installs at the next safe moment";
         });
         set_outcome("ready");
-        tray_ready(ref->version, 1);
+        // service_notices() notifies once the rollback copy makes the update installable.
         ensure_rollback(releases);
         return true;
       }
@@ -635,9 +641,8 @@ namespace updater {
           check_requested_ = false;  // this check serves any pending request
           check_outcome_.clear();
         }
-        bool new_pending = false;
         if (auto releases = fetch_releases()) {
-          new_pending = apply_releases(*releases);
+          apply_releases(*releases);
           if (state_.pending && mode_ == mode_e::enabled && auto_install_ok()) {
             ensure_rollback(*releases);
           }
@@ -652,15 +657,22 @@ namespace updater {
           outcome = check_outcome_;
         }
         if (tell_tray) {
-          report_to_tray(outcome, new_pending);
+          report_to_tray(outcome);
         }
       }
 
+      /// A verified update is pending and has a verified rollback copy, so it can be installed.
+      bool installable() const {
+        return auto_install_ok() && state_.pending && state_.rollback && current_ && state_.rollback->version == current_->text;
+      }
+
       /// Result of a check started from the tray.
-      void report_to_tray(const std::string &outcome, bool new_pending) {
+      void report_to_tray(const std::string &outcome) {
         if (outcome == "ready" && state_.pending) {
-          if (!new_pending) {
-            tray_ready(state_.pending->version, 1);  // a new download has already shown this notification
+          if (!installable()) {
+            tray_message("An update was downloaded but can't be installed yet. See the web UI.");
+          } else if (state_.pending->ready_shown != 0) {
+            reshow_ready_ = true;  // asked again: service_notices() shows it
           }
         } else if (outcome == "up_to_date") {
           tray_message("apollo-lts is up to date.");
@@ -889,22 +901,58 @@ namespace updater {
         }
       }
 
-      void maybe_remind() {
-        if (!state_.pending) {
+      /**
+       * Called on every main loop iteration: keep the tray menu item up to date, and show the notification that is
+       * due. A notification that can't be shown now stays due and is retried; nothing is recorded as shown before
+       * the tray accepted it.
+       */
+      void service_notices() {
+#if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
+        if (mode_ != mode_e::enabled || !auto_install_ok() || !state_.pending) {
           return;
         }
-        const auto now = std::chrono::system_clock::now();
-        std::optional<std::chrono::system_clock::time_point> last;
+        const auto version = state_.pending->version;
+        if (menu_version_ != version) {
+          if (const auto why = system_tray::update_tray_update_menu(version); why.empty()) {
+            menu_version_ = version;
+            BOOST_LOG(info) << "Updater: tray menu item \"Update now ("sv << version << ")\" set"sv;
+          } else if (menu_log_.should_log(version + why)) {
+            BOOST_LOG(info) << "Updater: tray menu item for "sv << version << " not set: "sv << why;
+          }
+        }
+
+        notice_inputs_t in;
+        in.mode = mode_;
+        in.installable = installable();
+        in.ready_owed = state_.pending->ready_shown == 0 || reshow_ready_;
+        in.now = std::chrono::system_clock::now();
+        in.waiting_since = from_epoch((std::max)(state_.pending->ready_since, state_.pending->ready_shown));
         if (state_.pending->last_reminder) {
-          last = from_epoch(state_.pending->last_reminder);
+          in.last_reminder = from_epoch(state_.pending->last_reminder);
         }
-        if (should_remind(now, from_epoch(state_.pending->ready_since), last)) {
-          BOOST_LOG(info) << "Updater: "sv << state_.pending->version << " has been waiting for 3+ days; reminding"sv;
-          mutate([](state_t &s) {
+        const auto notice = due_notice(in);
+        if (notice == notice_e::none) {
+          return;
+        }
+        const bool reminder = notice == notice_e::reminder;
+        const auto what = (reminder ? "update reminder ("s : "update ready ("s) + version + ")";
+        if (const auto why = system_tray::update_tray_update_ready(version, reminder); !why.empty()) {
+          if (notice_log_.should_log(what + why)) {
+            BOOST_LOG(info) << "Updater: notification failed: "sv << what << ": "sv << why << "; will retry"sv;
+          }
+          return;
+        }
+        BOOST_LOG(info) << "Updater: notification shown: "sv << what;
+        notice_log_.reset();
+        reshow_ready_ = false;
+        mutate([reminder](state_t &s) {
+          if (reminder) {
             s.pending->last_reminder = now_epoch();
-          });
-          tray_ready(state_.pending->version, 2);
-        }
+          } else {
+            s.pending->ready_shown = now_epoch();
+          }
+        });
+#endif
       }
 
       // ------------------------------------------------------------ main loop
@@ -957,8 +1005,6 @@ namespace updater {
         } else if (state_.pending) {
           if (!pending_allowed_offline()) {
             discard_pending("already installed, wrong channel or marked bad");
-          } else {
-            tray_ready(state_.pending->version, 0);  // menu item only, no balloon on every restart
           }
         }
         cleanup_files();
@@ -1016,9 +1062,7 @@ namespace updater {
             check_cycle();
             next_check = std::chrono::steady_clock::now() + next_check_delay(unit(rng));
           }
-          if (mode_ == mode_e::enabled && auto_install_ok()) {
-            maybe_remind();
-          }
+          service_notices();
 
           const auto since_start = std::chrono::steady_clock::now() - start_time_;
           sleep_for(since_start < safe_params_t {}.startup_window_end + 5s ? 1s : 30s, true);
@@ -1035,6 +1079,10 @@ namespace updater {
       bool check_requested_ = false;  ///< A manual check is queued.
       bool tray_wants_result_ = false;
       std::string check_outcome_;
+      std::string menu_version_;  ///< Version the tray menu item was set for. Updater thread only, like the next three.
+      bool reshow_ready_ = false;  ///< A tray check asks to see the "ready" notification again.
+      deferral_log_t menu_log_;
+      deferral_log_t notice_log_;
       std::optional<std::chrono::steady_clock::time_point> last_forced_check_;
       std::atomic<bool> installing_now_ {false};
       state_t state_;  ///< Written only by the updater thread (under mutex_); read by status().

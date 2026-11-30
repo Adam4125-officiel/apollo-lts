@@ -206,6 +206,37 @@ namespace updater {
     return !last_reminder || now - *last_reminder >= interval;
   }
 
+  notice_e due_notice(const notice_inputs_t &in) {
+    if (in.mode != mode_e::enabled || !in.installable) {
+      return notice_e::none;
+    }
+    if (in.ready_owed) {
+      return notice_e::ready;
+    }
+    return should_remind(in.now, in.waiting_since, in.last_reminder) ? notice_e::reminder : notice_e::none;
+  }
+
+  std::string_view notification_blocker(int state) {
+    switch (state) {  // QUERY_USER_NOTIFICATION_STATE
+      case 1:
+        return "the screen is locked or a screen saver is running (QUNS_NOT_PRESENT)";
+      case 2:
+        return "a full-screen application is running (QUNS_BUSY)";
+      case 3:
+        return "a full-screen Direct3D application is running (QUNS_RUNNING_D3D_FULL_SCREEN)";
+      case 4:
+        return "presentation mode is on (QUNS_PRESENTATION_MODE)";
+      case 5:  // QUNS_ACCEPTS_NOTIFICATIONS
+        return {};
+      case 6:
+        return "Windows quiet time (QUNS_QUIET_TIME)";
+      case 7:
+        return "a full-screen Store app is running (QUNS_APP)";
+      default:
+        return "unknown Windows notification state";
+    }
+  }
+
   std::chrono::seconds forced_check_wait(std::optional<std::chrono::steady_clock::time_point> last, std::chrono::steady_clock::time_point now) {
     if (!last || now - *last >= FORCED_CHECK_INTERVAL) {
       return std::chrono::seconds {0};

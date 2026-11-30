@@ -5,7 +5,13 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-_Nothing yet._
+### Fixed
+- The "update ready" tray notification could be lost without a trace: Windows doesn't accept notifications while the
+  screen is locked or a full-screen app runs, the tray library then drops them silently, and the updater tried only
+  once. It now waits and retries until the notification can be sent, also across restarts, sends it only once the
+  update is installable, counts a 3-day reminder only when sent, and logs every attempt. (This is the likely cause of
+  the missing rc.3 notification; the rc.2 log can't prove it.) A host needs this build to benefit: updating *to* it
+  still runs the older notification code.
 
 ## v1.0.0-rc.3 (2026-11-30, pre-release, not human-tested)
 

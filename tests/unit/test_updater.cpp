@@ -398,3 +398,60 @@ TEST(UpdaterForcedCheck, RateLimitedToOnePerMinute) {
   EXPECT_EQ(updater::forced_check_wait(last, last + 60s), 0s);
   EXPECT_EQ(updater::forced_check_wait(last, last + 61s), 0s);
 }
+
+TEST(UpdaterNotice, ReadyIsDueUntilShown) {
+  using namespace std::chrono_literals;
+  updater::notice_inputs_t in;
+  in.installable = true;
+  in.ready_owed = true;
+  in.now = std::chrono::system_clock::time_point {1000h};
+  in.waiting_since = in.now;
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::ready);
+  in.now += 240h;  // still owed long after: "ready", not also a reminder
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::ready);
+  in.ready_owed = false;
+  in.waiting_since = in.now;  // shown just now
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::none);
+}
+
+TEST(UpdaterNotice, ReminderEveryThreeDaysAfterBeingShown) {
+  using namespace std::chrono_literals;
+  updater::notice_inputs_t in;
+  in.installable = true;
+  in.waiting_since = std::chrono::system_clock::time_point {1000h};
+  in.now = in.waiting_since + 71h;
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::none);
+  in.now = in.waiting_since + 73h;
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::reminder);
+  in.last_reminder = in.now;
+  in.now += 1h;
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::none);
+}
+
+TEST(UpdaterNotice, OnlyEnabledModeAndInstallableUpdatesNotify) {
+  updater::notice_inputs_t in;
+  in.ready_owed = true;
+  EXPECT_EQ(updater::due_notice(in), updater::notice_e::none);  // e.g. no rollback copy yet
+  in.installable = true;
+  for (const auto mode : {updater::mode_e::notify, updater::mode_e::disabled}) {
+    in.mode = mode;
+    EXPECT_EQ(updater::due_notice(in), updater::notice_e::none);
+  }
+}
+
+TEST(UpdaterNotice, OnlyTheAcceptingWindowsStateAllowsNotifications) {
+  EXPECT_TRUE(updater::notification_blocker(5).empty());
+  for (const int state : {0, 1, 2, 3, 4, 6, 7, 8}) {
+    EXPECT_FALSE(updater::notification_blocker(state).empty()) << state;
+  }
+}
+
+TEST(UpdaterNotice, DeferralIsLoggedOnlyWhenItChanges) {
+  updater::deferral_log_t log;
+  EXPECT_TRUE(log.should_log("ready: busy"));
+  EXPECT_FALSE(log.should_log("ready: busy"));
+  EXPECT_TRUE(log.should_log("ready: locked"));
+  EXPECT_TRUE(log.should_log("ready: busy"));
+  log.reset();
+  EXPECT_TRUE(log.should_log("ready: busy"));
+}

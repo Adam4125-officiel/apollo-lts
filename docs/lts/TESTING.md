@@ -131,6 +131,16 @@ afterwards.
     until you ask for one.
   - The tray items "Open Apollo", the app stop entry, "Restart" and "Quit" still work, including after a stream.
     "Update now (X)" still appears when an update is pending.
+- [ ] U7. Update notification is not lost. Needs a host **running** a build with this fix and a newer rc-shaped test
+  release (Claude prepares it, you approve it, delete it afterwards; same rules as U2/U4). Keep another way in.
+  - Start a full-screen game or lock the host's screen, then press "Check now" in the web UI from another device. The
+    log shows `notification failed: update ready (…): … will retry` **once** (not every 30 s) and
+    `tray menu item … set`. Nothing installs while the game runs.
+  - Quit the game or unlock: within about 30 s the "ready" notification appears (and is in Windows' notification
+    history), and the log shows `notification shown: update ready (…)`. (An idle host can install afterwards, as usual.)
+  - Restart Apollo before installing: the menu item returns and the notification is **not** repeated. If you restart
+    while it is still owed (screen locked), it appears after the restart.
+  - On an unlocked desktop with a fresh pending update, it appears right away.
 
 ## Rollback
 
