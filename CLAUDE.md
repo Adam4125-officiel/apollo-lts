@@ -18,14 +18,30 @@ It exists for exactly two reasons:
 Owner-approved extension (DECISIONS #20): **silent auto-update** so security fixes reach hosts nobody looks at
 (see `docs/lts/FEATURE-auto-update.md`).
 
-It is used as a **drop-in replacement** for an installed Apollo 0.4.6 on one Windows 11 PC.
+It is used as a **drop-in replacement** for Apollo 0.4.6 on the owner's Windows 11 PC **and on friends' PCs**.
+
+## Current state (keep this section current)
+
+- **`v1.0.0` stable shipped 2026-11-30** (same code as `v1.0.0-rc.4`). Owner-tested end to end on real hardware:
+  install over Apollo, per-app display (D3, D9), auto-update (U1), bad signature rejected (U2), rollback (U4),
+  update notification (U7). U3 was skipped by owner decision. See `docs/lts/CHANGELOG.md` and `ROADMAP.md`.
+- Shipped on top of the original two goals: per-app display overrides (incl. per-app revert-on-disconnect), an editable
+  and hideable built-in Virtual Display entry, signed silent auto-update with rollback and "check now", installer
+  upgrade safety (config backup, keeps the install folder), French UI strings, apollo-lts links/publisher, weekly
+  advisory watcher and scheduled build, ccache CI.
+- **Auto-update makes every stable release reach friends' PCs within ~a day, unattended.** Treat each stable tag
+  like a deployment to machines nobody watches.
+- The owner's PC runs the **`rc` update channel** (gets RCs first); friends run **`stable`**.
+- Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
+  `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
+  is maintaining the Artemis Android client; not in this repo.
 
 ## Scope rules (the most important section)
 
 - **Do not merge Sunshine wholesale.** No `git merge sunshine/master`, no large syncs. Apollo has diverged too far
   (own web UI, auth, virtual display, per-client permissions) and a full merge is explicitly out of scope.
-- **Allowed changes:** (a) security backports, (b) the per-app display feature, (c) build/CI/packaging needed to
-  produce Windows artifacts, (d) fixes for bugs that block the above, (e) docs.
+- **Allowed changes:** (a) security backports, (b) the shipped features listed above and fixes to them,
+  (c) build/CI/packaging, (d) fixes for bugs found in testing, (e) docs.
 - **Anything else** (new features, refactors, dependency bumps, UI changes, cleanups) needs the owner's explicit OK
   first. When in doubt, ask; don't expand scope.
 - Keep diffs small and isolated so future security backports apply cleanly. Prefer new files over editing upstream
@@ -89,7 +105,42 @@ Scrub logs before quoting them in issues/PRs. Test docs describe hardware generi
   `master` in **this** repo so CI runs. Squash-merge is fine for features and must not be used for cherry-picks
   (keep the `-x` trailer).
 - Conventional commit messages (`fix(security): ...`, `feat(display): ...`, `ci: ...`, `docs: ...`).
-- **Tags and GitHub releases require the owner's OK.** Pre-release builds as CI artifacts are fine.
+- **Merging:** the owner doesn't review code; the orchestrating Claude session reviews security-relevant diffs
+  itself before merging. Stacked PRs: rebase-merge in order (fast-forward `master`), using a temporary
+  `.git/info/attributes` with `docs/lts/*.md merge=union` for the docs that every PR touches. **Always scan for
+  leftover conflict markers** (`git grep -nE "^(<<<<<<< |>>>>>>> |=======$)"`) before pushing: markers slipped into
+  `ROADMAP.md` once. Rebased PRs show "closed" on GitHub: comment the merge SHA on them.
+- Tags and releases: see "Release process" below.
+
+## Release process
+
+- **Versions:** `vX.Y.Z-rc.N` = pre-release (CI green, not human-tested) → `vX.Y.Z` = stable (owner-tested end to end).
+  Patch = security/bug fixes, minor = features. Next line: `v1.0.1-rc.1` / `v1.1.0-rc.1`.
+- **RC tags** may be created by Claude once the owner has asked for that release. **Stable tags require the owner's
+  explicit OK after their test.** Tag right after merging: the tag build runs the full build and tests before sign
+  and publish, so there's no need to wait for the `master` run. Tag builds deliberately use **no cache**.
+- Every tag build stops at the `sign` job (GitHub environment `release`, owner = required reviewer). The owner
+  clicks **Approve**, then `sign` and `publish` run. Never try to bypass or weaken this gate.
+- **Signing keys:** the primary Ed25519 private key exists only as the `UPDATE_SIGNING_KEY` secret of the `release`
+  environment. The recovery private key exists only in the owner's password manager. **Never generate, copy, print
+  or store private signing keys** except in a rotation the owner asked for (procedure in `FEATURE-auto-update.md`).
+- After publishing, verify independently: download `Apollo.exe` and `.sig`, rebuild the signed message
+  (`apollo-lts-update-sig-v1` / `sha256=` / `version=` / `channel=`) and check it with `openssl pkeyutl -verify
+  -rawin` against the public key in `src/update_pubkeys.h`. Then replace the auto-generated release notes with
+  user-facing notes (`gh release edit --notes-file`).
+- **Test releases** (for TESTING.md U2/U4): use an out-of-the-way RC number (e.g. `rc.91`, `rc.92`), build broken
+  ones only from a throwaway `test/...` branch that is never merged, publish only after the owner's go-ahead, and delete
+  the release, tag and branch right after the test. A bad-signature release is created with `gh release create`;
+  cancel the tag build it triggers. Only `rc`-channel hosts can see pre-releases.
+
+## Working setup notes (for orchestrating sessions)
+
+- Long tasks run as Claude Code sessions on the dev VM in `screen` with `--remote-control` (the owner can watch
+  from their phone), one git worktree per task, Sonnet plus `/advisor opus` for routine work, Opus for
+  security-critical work. Agents write a short report file and never merge, tag or release.
+- Long waits (CI, approvals) run **on the VM** (`nohup` scripts), not as background shells on the owner's PC: those
+  get killed under memory pressure. Prefer `gh run view` polling loops over `gh run watch`, which can exit early.
+- GitHub pauses scheduled workflows after 60 days without repo activity.
 - Follow any commit/PR attribution trailers your harness tells you to use.
 
 ## Build & verification

@@ -18,3 +18,8 @@ Update the status column in every PR that moves a phase forward.
 
 Order of priority: 1 → 1b → 2 → 3. If phase 1 hits a long build fight, tell the owner rather than silently
 expanding scope.
+
+## Next (needs owner OK)
+
+- v1.1 candidates: accept connections only from LAN + Tailscale; pairing-request notification; stream resolution cap.
+- Keep watching advisories (weekly workflow opens issues) and backport into `v1.0.x` patch releases.
