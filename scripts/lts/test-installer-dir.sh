@@ -68,7 +68,7 @@ expect() {
 run seed_check /S
 [[ -z $(cat result.txt) ]] || { echo "an Apollo uninstall key already exists; not touching it" >&2; exit 1; }
 
-default="$(cygpath -w "$(cygpath "$PROGRAMW6432")")\\Apollo"
+default="$(cygpath -w -F 38)\\Apollo"  # CSIDL_PROGRAM_FILES: C:\Program Files for this 64-bit shell
 expect "no previous install" "$default" /S
 
 trap 'run unseed /S' EXIT
