@@ -35,6 +35,14 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
   entry, publisher "apollo-lts (unofficial Apollo fork)"; `sunshine.exe` → Properties → Details names the fork as
   company and keeps the Apollo/Sunshine copyright credit. Config, pairings and the service are unchanged, and
   uninstall still works. If you had renamed the Start Menu folder during an earlier install, check it.
+- [ ] A14. Custom folder (on a spare PC or VM, **not** by moving your everyday install; have another way in and back
+  up `config\`). Install Apollo 0.4.6 or rc.2 in a custom folder and configure something, then upgrade:
+  - Interactive: the folder page already shows the custom folder.
+  - Silent (`Apollo.exe /S`, from the same starting point): it stays in the custom folder with config and pairings,
+    `config-backup-<timestamp>\` is created there, no `C:\Program Files\Apollo` appears, and the service runs from
+    the custom folder.
+  - `/S /D=<other folder>` (`/D=` last, no quotes) installs there instead; the old config stays in the old folder
+    (expected: you chose another folder).
 
 ## S. Security build smoke tests
 
