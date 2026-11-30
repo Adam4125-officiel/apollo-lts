@@ -13,6 +13,7 @@ Update the status column in every PR that moves a phase forward.
 | 4b. rc.2 | Per-app `revert-on-disconnect`; French translations of fork strings | Merged and CI green; owner passes `TESTING.md` D8 | in progress (PRs open) |
 | 4c. Auto-update | Silent signed auto-update per `FEATURE-auto-update.md` (owner-approved extension, DECISIONS #20), in `v1.0.0-rc.2` | Unit tests green; owner passes `TESTING.md` section U | implemented (`feat/auto-update`), owner test pending |
 | 4d. rc.3 | Editable built-in "Virtual Display" entry | CI green; owner passes `TESTING.md` D9 | in progress (PR open) |
+| 4e. rc.4 | Upgrade keeps a custom install folder; update notification is retried until shown | CI green; owner passes `TESTING.md` A14 and U7 | in progress (custom folder merged; notification PR open) |
 | 5. Maintenance | Weekly automated advisory watch and scheduled build; backport as needed | Ongoing | automation in review (`ci/repo-automation`) |
 
 Order of priority: 1 → 1b → 2 → 3. If phase 1 hits a long build fight, tell the owner rather than silently

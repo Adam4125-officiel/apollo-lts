@@ -35,8 +35,8 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
   entry, publisher "apollo-lts (unofficial Apollo fork)"; `sunshine.exe` → Properties → Details names the fork as
   company and keeps the Apollo/Sunshine copyright credit. Config, pairings and the service are unchanged, and
   uninstall still works. If you had renamed the Start Menu folder during an earlier install, check it.
-- [ ] A14. Custom folder (on a spare PC or VM, **not** by moving your everyday install; have another way in and back
-  up `config\`). Install Apollo 0.4.6 or rc.2 in a custom folder and configure something, then upgrade:
+- [ ] A14. Custom folder. The build you upgrade **to** needs the fix: rc.4 or later (rc.3 doesn't have it). Run it on a
+  spare PC or VM, **not** by moving your everyday install; have another way in and back up `config\`. Install Apollo 0.4.6 or rc.2 in a custom folder and configure something, then upgrade:
   - Interactive: the folder page already shows the custom folder.
   - Silent (`Apollo.exe /S`, from the same starting point): it stays in the custom folder with config and pairings,
     `config-backup-<timestamp>\` is created there, no `C:\Program Files\Apollo` appears, and the service runs from
@@ -109,6 +109,8 @@ afterwards.
   "apollo-lts 1.0.0-rc.3 is ready", and installs it at the next safe moment (startup or 30 min idle) or via
   "Update now" (tray menu, notification click, or the web UI button). Afterwards the web UI shows rc.3; config, apps
   and pairings are unchanged; a new `config-backup-*` exists and at most 5 are kept.
+  The notification is only reliable on a host already **running** rc.4 or later (see U7): rc.2 and rc.3 can lose it,
+  also while updating to rc.4, because the old code is the one running.
 - [ ] U2. A release whose `Apollo.exe` or `Apollo.exe.sig` doesn't match (Claude prepares one on an rc-shaped test
   tag, see above; the owner approves it) is rejected: log "rejected: …", nothing installed, the current version keeps running.
 - [ ] U3. While a client streams, nothing installs (wait past 30 min). Using "Update now" during a stream asks
