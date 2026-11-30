@@ -12,6 +12,11 @@ set(CPACK_NSIS_INSTALLED_ICON_NAME "${PROJECT__DIR}\\\\${PROJECT_EXE}")
 # put the generated InstType lines here too. CI checks the section order. See docs/lts/DECISIONS.md.
 set(CPACK_NSIS_INSTALLATION_TYPES
         "
+        ; apollo-lts: upgrade in place. Without this, an install in a custom folder is \\\"upgraded\\\" into the default
+        ; folder, leaving its config behind. Every version (upstream too) writes this value, NSIS strips the quotes and
+        ; the file name, and /D= still wins. It is here only because this string is emitted at the script's top level.
+        InstallDirRegKey HKLM \\\"Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\${CPACK_PACKAGE_INSTALL_DIRECTORY}\\\" \\\"UninstallString\\\"
+
         Section '-apollo-lts upgrade safety'
         ; apollo-lts: upgrade safety (docs/lts/DECISIONS.md). Runs before any file is installed or uninstalled.
         ; 1. Back up the existing config folder to config-backup-<timestamp> (Administrators/SYSTEM only).

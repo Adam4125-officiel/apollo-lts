@@ -263,6 +263,9 @@ If both keys are lost, hosts must be updated by hand once (install a build with 
   service-launched process, the helper, the tray dialog and the rollback are code-reviewed only until the owner runs U1–U5.
 - Gamepad-only input doesn't reset the idle timer. The full-screen check covers most games; a windowed game played
   only with a controller could still look idle after 30 min.
+- A rollback runs the previous installer with only `/S`. If that version predates the custom-folder fix (rc.2 or
+  earlier, or an rc.3 built without it), a host installed in a custom folder lands in the default folder on that
+  rollback. Default-folder installs aren't affected.
 - `notify` mode relies on the web UI card; there is no tray notification for it.
 - The helper is PowerShell run as SYSTEM: an `AllSigned` machine policy would block it and Defender might flag it.
   Both fail safe (nothing installed), but then updates stop until resolved.
