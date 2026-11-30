@@ -92,8 +92,20 @@ afterwards.
 - [ ] U4. Rollback: a deliberately broken test build (Claude prepares it on an rc-shaped test tag) is installed, fails the
   health check, and the previous version is reinstalled automatically within ~10 min; the broken version is listed in
   `bad-versions.txt` and is not retried; a newer good release still installs.
-- [ ] U5. `auto_update = disabled`: no `Updater:` checks in the log, nothing downloaded. `auto_update = notify`: the
+- [ ] U5. `auto_update = disabled`: no scheduled `Updater:` checks in the log (manual ones, U6, are separate), nothing
+  downloaded. `auto_update = notify`: the
   web UI card shows "Update X available", nothing is downloaded or installed, no tray notification.
+- [ ] U6. Manual check (wait a minute after starting Apollo).
+  - Web UI home → "Check now": a spinner, then "up to date", "found, downloaded and verified" (only with
+    `auto_update = enabled` and a newer release on your channel) or an error (try it offline). "Last check" updates.
+  - Click again within 60 s: a "please wait" message, and no new check in the log.
+  - Tray → "Check for updates" (after 60 s): a notification with the result. Clicking an "up to date" or error
+    notification installs nothing.
+  - With `notify`, then `disabled` (restart after each change), and a newer release published: both report "update X
+    is available. It was not downloaded"; nothing is downloaded or installed. With `disabled`, the log shows no check
+    until you ask for one.
+  - The tray items "Open Apollo", the app stop entry, "Restart" and "Quit" still work, including after a stream.
+    "Update now (X)" still appears when an update is pending.
 
 ## Rollback
 

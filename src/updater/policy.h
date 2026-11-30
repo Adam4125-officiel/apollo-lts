@@ -137,6 +137,16 @@ namespace updater {
    */
   bool should_remind(std::chrono::system_clock::time_point now, std::chrono::system_clock::time_point ready_since, std::optional<std::chrono::system_clock::time_point> last_reminder);
 
+  /// Minimum time between two manual ("Check now") checks: GitHub's unauthenticated API allows 60 requests/hour.
+  inline constexpr std::chrono::seconds FORCED_CHECK_INTERVAL {60};
+
+  /**
+   * @brief Rate limit of manual checks.
+   * @param last When the last manual check was accepted, if ever.
+   * @return Zero if a manual check is allowed now, else how long to wait (rounded up to whole seconds).
+   */
+  std::chrono::seconds forced_check_wait(std::optional<std::chrono::steady_clock::time_point> last, std::chrono::steady_clock::time_point now);
+
   /// Delay until the next check: 24 h plus a jitter in [-2 h, +2 h]. `unit_random` must be in [0, 1].
   std::chrono::seconds next_check_delay(double unit_random);
 }  // namespace updater

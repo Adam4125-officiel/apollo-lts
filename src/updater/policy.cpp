@@ -206,6 +206,13 @@ namespace updater {
     return !last_reminder || now - *last_reminder >= interval;
   }
 
+  std::chrono::seconds forced_check_wait(std::optional<std::chrono::steady_clock::time_point> last, std::chrono::steady_clock::time_point now) {
+    if (!last || now - *last >= FORCED_CHECK_INTERVAL) {
+      return std::chrono::seconds {0};
+    }
+    return std::chrono::ceil<std::chrono::seconds>(*last + FORCED_CHECK_INTERVAL - now);
+  }
+
   std::chrono::seconds next_check_delay(double unit_random) {
     unit_random = std::clamp(unit_random, 0.0, 1.0);
     const auto base = std::chrono::seconds(24h);

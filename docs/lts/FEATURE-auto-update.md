@@ -117,6 +117,7 @@ won't get anyone patched. Security fixes only help if they install themselves.
 - U3. Updates don't install while streaming; they install once idle.
 - U4. Rollback: a deliberately broken test build triggers automatic reinstall of the previous version.
 - U5. `auto_update = disabled` → no update; `notify` → banner only.
+- U6. Manual "Check now" (web UI and tray).
 
 ## Implementation
 
@@ -134,7 +135,7 @@ All updater code is in new files; upstream files only get small hooks marked `//
 | `src/updater/platform.*` | Windows: protected updates dir, input idle time, "busy" state, helper launch, Yes/No dialog. |
 | `src/updater/helper_script.h` | The detached PowerShell helper (install → health check → rollback). |
 | `src/updater/updater.*` | The background thread (state machine), web/tray entry points. |
-| Hooks | `main.cpp` (start/stop), `config.*` (2 keys), `confighttp.cpp` (`GET /api/update`, `POST /api/update/install`), `system_tray.*` (menu item, notifications), web UI (home card, General tab), CMake source list. |
+| Hooks | `main.cpp` (start/stop), `config.*` (2 keys), `confighttp.cpp` (`GET /api/update`, `POST /api/update/check`, `POST /api/update/install`), `system_tray.*` (menu item, notifications), web UI (home card, General tab), CMake source list. |
 | Tests | `tests/unit/test_updater.cpp` (pure logic), `scripts/lts/test-sign-release.sh` (signing script, CI job `sign-selftest`). |
 
 ### Signed message
@@ -202,8 +203,20 @@ channel=<stable|rc>
   the channel (e.g. switched from `rc` to `stable`) or is in `bad-versions.txt`.
 - **Reminder:** a pending update waiting 3+ days shows "Apollo update ready, installs on next restart or when you step
   away" (then every 3 days).
-- **Modes:** `disabled` = no check at all (only the health marker); `notify` = check and show "Update X available" in
-  the web UI card, no download; `enabled` = everything above. Changing them needs a restart (like other settings).
+- **Modes:** `disabled` = no scheduled check (only the health marker; manual checks below still work); `notify` = check
+  and show "Update X available" in the web UI card, no download; `enabled` = everything above. Changing them needs a
+  restart (like other settings).
+- **Manual check** (owner request 2026-11-30): "Check now" on the web UI home card (`POST /api/update/check`,
+  content-type and auth checked like other POSTs; the body is ignored) and "Check for updates" in the tray menu. It
+  runs the scheduled check cycle on the updater thread and returns immediately; the UI polls `GET /api/update` until
+  `checking` is false and reads `check_outcome` (`up_to_date`, `ready`, `available`, `error`). The mode still
+  applies: only `enabled` downloads and verifies (installing then follows the usual rules, so an idle host may install
+  it at the next safe moment); `notify` and `disabled` only report and never download or install. In `disabled` mode the
+  first manual check sets up the updates directory and, like `notify`, drops any previously downloaded pending update.
+  At most one manual check per 60 s, shared by web and tray (GitHub allows 60 unauthenticated requests per hour per IP,
+  and one check can use more than one). Refused while an install is running. A request made in the first 30 s waits for
+  the health marker; a request during a pre-install countdown cancels the countdown. Only checks started from the tray
+  show a result notification.
 - **Logs:** every line starts with `Updater:`; the helper writes `helper.log` in the updates dir.
 
 ### Release pipeline
