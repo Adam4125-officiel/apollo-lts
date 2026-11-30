@@ -1,7 +1,8 @@
 # Publisher Metadata
-set(SUNSHINE_PUBLISHER_NAME "SudoMaker"
+# apollo-lts: our builds are unofficial and must not appear to be published by the Apollo authors
+set(SUNSHINE_PUBLISHER_NAME "apollo-lts (unofficial Apollo fork)"
         CACHE STRING "The name of the publisher (or fork developer) of the application.")
-set(SUNSHINE_PUBLISHER_WEBSITE "https://www.sudomaker.com"
+set(SUNSHINE_PUBLISHER_WEBSITE "https://github.com/Adam4125-officiel/apollo-lts"
         CACHE STRING "The URL of the publisher's website.")
 # apollo-lts: bug reports and support for this fork
 set(SUNSHINE_PUBLISHER_ISSUE_URL "https://github.com/Adam4125-officiel/apollo-lts/issues"

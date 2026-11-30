@@ -31,6 +31,10 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
 - [ ] A12. Web UI home page: on an `-rc` build with "notify pre-releases" on, a newer `-rc` is offered. Once a
   stable `1.0.0` exists, it is offered to `1.0.0-rc.N` installs. Links point to `Adam4125-officiel/apollo-lts`.
 - [ ] A10. HDR client: the stream starts in HDR when requested, and the monitor's HDR state is restored afterwards.
+- [ ] A13. After upgrading over the previous version, Windows "Installed apps" shows a **single** "Apollo"
+  entry, publisher "apollo-lts (unofficial Apollo fork)"; `sunshine.exe` → Properties → Details names the fork as
+  company and keeps the Apollo/Sunshine copyright credit. Config, pairings and the service are unchanged, and
+  uninstall still works. If you had renamed the Start Menu folder during an earlier install, check it.
 
 ## S. Security build smoke tests
 

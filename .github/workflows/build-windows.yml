@@ -111,6 +111,15 @@ jobs:
           first=$(grep -m1 "^ *Section " "$nsi")
           echo "first section: $first"
           echo "$first" | grep -q "apollo-lts upgrade safety"
+          # apollo-lts: publisher is the fork, and the uninstall key (upgrade detection) stays "Apollo"
+          grep -A1 'Push "Publisher"' "$nsi" | grep -F 'Push "apollo-lts (unofficial Apollo fork)"'
+          grep -F 'CurrentVersion\Uninstall\Apollo" "UninstallString"' "$nsi"
+          grep -F 'WriteRegStr SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Apollo"' "$nsi"
+          if grep -n "SudoMaker" "$nsi"; then echo "installer still names the upstream publisher"; exit 1; fi
+          info=$("$(cygpath "$SYSTEMROOT")/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -Command \
+            '$v = (Get-Item ./sunshine.exe).VersionInfo; "$($v.CompanyName)|$($v.ProductName)|$($v.LegalCopyright)"')
+          echo "$info"
+          echo "$info" | grep -F "apollo-lts (unofficial Apollo fork)|Apollo|Copyright (C) the Apollo and Sunshine authors."
 
       - name: Checksums
         working-directory: build/cpack_artifacts

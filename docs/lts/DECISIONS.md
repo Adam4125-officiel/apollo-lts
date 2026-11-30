@@ -36,6 +36,7 @@ Newest last. Don't reopen a decision without a new reason; add a new entry that 
 | 30 | 2026-11-30 | The built-in "Virtual Display" entry is editable in the web UI; its settings are an optional `apps.json` entry with its fixed UUID. Supersedes the v1 "create your own app" answer. | Owner feedback on rc.2: two near-identical entries in clients. |
 | 31 | 2026-11-30 | `hidden` only filters the client app list (listed while running); the entry stays launchable by UUID/ID and is not an access control. Delete via the API resets to defaults. The entry stays last in the list. | Keeps every internal path and saved client shortcut working; same order as upstream. |
 | 32 | 2026-11-30 | Global prep/state commands stay **excluded** by default for the built-in entry, unlike normal apps. | Upstream runs none for it; saving unrelated settings must not start running commands. |
+| 33 | 2026-11-30 | Publisher is "apollo-lts (unofficial Apollo fork)" in the installer, `sunshine.exe` version info and log (owner request). Credit stays in the copyright field. `CPACK_PACKAGE_VENDOR` is changed rather than only the `Publisher` value, so `HKLM\Software\SudoMaker\Apollo` becomes `HKLM\Software\<publisher>\Apollo`. The uninstall key and upgrade detection depend only on the install directory name. `SudoMaker` paths and IDs in the service scripts and display driver stay. | Unofficial, unsigned builds must not look published by the Apollo authors. |
 
 ## Pending owner decisions
 
