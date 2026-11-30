@@ -585,15 +585,18 @@
     "unpair_single_unknown": "Unknown Client"
   },
   "resource_card": {
-    "github_discussions": "GitHub Discussions",
-    "github_wiki": "GitHub WiKi",
-    "github_stuttering_clinic": "Stuttering Clinic",
+    "apollo_lts_github": "apollo-lts on GitHub",
+    "issues_support": "Issues / support",
     "legal": "Legal",
     "legal_desc": "By continuing to use this software you agree to the terms and conditions in the following documents.",
     "license": "License",
+    "releases": "Releases",
+    "report_security_issue": "Report a security issue",
     "resources": "Resources",
     "resources_desc": "Resources for Apollo!",
-    "third_party_notice": "Third Party Notice"
+    "third_party_notice": "Third Party Notice",
+    "upstream_stuttering_clinic": "Stuttering Clinic (upstream Apollo wiki)",
+    "upstream_wiki": "Upstream Apollo wiki"
   },
   "troubleshooting": {
     "dd_reset": "Reset Persistent Display Device Settings",

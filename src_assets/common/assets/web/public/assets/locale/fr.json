@@ -440,14 +440,19 @@
     "warning_msg": "Assurez-vous que vous avez accès au client avec lequel vous appariez. Ce logiciel peut donner un contrôle total à votre ordinateur, alors soyez prudent !"
   },
   "resource_card": {
-    "github_discussions": "Discussions GitHub",
+    "apollo_lts_github": "apollo-lts sur GitHub",
+    "issues_support": "Problèmes / assistance",
     "legal": "Légal",
     "legal_desc": "En continuant à utiliser ce logiciel, vous acceptez les termes et conditions des documents suivants.",
     "license": "Licence",
     "lizardbyte_website": "Site web de LizardByte",
+    "releases": "Versions",
+    "report_security_issue": "Signaler un problème de sécurité",
     "resources": "Ressources",
     "resources_desc": "Ressources pour Apollo !",
-    "third_party_notice": "Avis aux tiers"
+    "third_party_notice": "Avis aux tiers",
+    "upstream_stuttering_clinic": "Stuttering Clinic (wiki Apollo d'origine)",
+    "upstream_wiki": "Wiki Apollo d'origine"
   },
   "troubleshooting": {
     "dd_reset": "Réinitialiser les paramètres d'affichage persistant",

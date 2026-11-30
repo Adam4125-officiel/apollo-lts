@@ -5,7 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-_Nothing yet._
+### Changed
+- Support, bug report, release, license and notice links now point to apollo-lts: home/welcome page resource card (new
+  "apollo-lts on GitHub", "Releases" and "Report a security issue" buttons; "Discussions" became "Issues / support"),
+  the "Get support" URL in the log, and the project homepage in the build metadata. Upstream wiki links are labelled
+  as such; other upstream documentation and credit links are unchanged (en + fr).
 
 ## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
 
