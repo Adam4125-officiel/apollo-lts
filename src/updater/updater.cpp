@@ -125,6 +125,12 @@ namespace updater {
       return line;
     }
 
+    void tray_message([[maybe_unused]] const std::string &text) {
+#if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
+      system_tray::update_tray_update_message(text);
+#endif
+    }
+
     class updater_t {
     public:
       void start() {
@@ -153,12 +159,17 @@ namespace updater {
           return;
         }
         stop_ = false;
+        alive_ = true;
         thread_ = std::thread([this]() {
           try {
             run();
           } catch (const std::exception &e) {
             BOOST_LOG(error) << "Updater: stopped after an unexpected error: "sv << e.what();
           }
+          std::lock_guard lg {mutex_};
+          alive_ = false;
+          checking_ = false;
+          check_requested_ = false;
         });
       }
 
@@ -187,6 +198,8 @@ namespace updater {
         j["available_version"] = state_.available;
         j["pending_version"] = state_.pending ? state_.pending->version : "";
         j["installing"] = installing_now_.load();
+        j["checking"] = checking_;
+        j["check_outcome"] = check_outcome_;
         j["streaming"] = rtsp_stream::session_count() > 0;
         return j;
       }
@@ -208,6 +221,30 @@ namespace updater {
         return install_now_e::started;
       }
 
+      check_request_t request_check_now(bool from_tray) {
+        std::lock_guard lg {mutex_};
+        if (!alive_ || !current_any_ || installing_now_) {
+          return {check_now_e::unavailable};
+        }
+        if (checking_) {
+          tray_wants_result_ = tray_wants_result_ || from_tray;
+          return {check_now_e::in_progress};
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (const auto wait = forced_check_wait(last_forced_check_, now); wait.count() > 0) {
+          return {check_now_e::throttled, wait};
+        }
+        last_forced_check_ = now;
+        BOOST_LOG(info) << "Updater: manual check requested"sv << (from_tray ? " from the system tray"sv : ""sv);
+        // A request made right after startup is served once the health marker delay is over.
+        checking_ = true;
+        check_requested_ = true;
+        check_outcome_.clear();
+        tray_wants_result_ = from_tray;
+        cv_.notify_all();
+        return {check_now_e::started};
+      }
+
     private:
       // ------------------------------------------------------------ helpers
 
@@ -215,11 +252,14 @@ namespace updater {
         return blocked_reason_.empty();
       }
 
-      /// Sleep, waking early on stop or an install request. Returns false if stopping.
-      bool sleep_for(std::chrono::steady_clock::duration d) {
+      /**
+       * Sleep, waking early on stop or an install request (and, in the main loop only, a check request: other
+       * callers don't consume it, so they must not wake on it). Returns false if stopping.
+       */
+      bool sleep_for(std::chrono::steady_clock::duration d, bool wake_on_check = false) {
         std::unique_lock lk {mutex_};
-        cv_.wait_for(lk, d, [this]() {
-          return stop_ || install_requested_;
+        cv_.wait_for(lk, d, [this, wake_on_check]() {
+          return stop_ || install_requested_ || (wake_on_check && check_requested_);
         });
         return !stop_;
       }
@@ -236,6 +276,12 @@ namespace updater {
           f(state_);
         }
         save_state();
+      }
+
+      /// Machine-readable result of the running check, for the web UI (last_result is free text).
+      void set_outcome(const char *outcome) {
+        std::lock_guard lg {mutex_};
+        check_outcome_ = outcome;
       }
 
       void set_result(const std::string &r) {
@@ -376,12 +422,14 @@ namespace updater {
           const bool limited = r.status == 403 || r.status == 429;
           BOOST_LOG(info) << "Updater: release check failed ("sv << (limited ? "rate limited"s : r.error) << "); will retry later"sv;
           set_result(limited ? "Check failed: GitHub rate limit; will retry" : "Check failed: " + r.error + "; will retry");
+          set_outcome("error");
           return std::nullopt;
         }
         auto releases = parse_releases_json(r.body);
         if (!releases) {
           BOOST_LOG(warning) << "Updater: unexpected response from the GitHub releases API"sv;
           set_result("Check failed: unexpected response; will retry");
+          set_outcome("error");
         }
         return releases;
       }
@@ -533,6 +581,7 @@ namespace updater {
             s.available = avail;
             s.last_result = avail.empty() ? "Up to date" : "Update " + avail + " available";
           });
+          set_outcome(avail.empty() ? "up_to_date" : "available");
           return false;
         }
 
@@ -543,13 +592,16 @@ namespace updater {
         switch (decide_pending(pending_v, target ? std::optional {target->version} : std::nullopt, *current_, bad)) {
           case pending_action_e::none:
             set_result("Up to date");
+            set_outcome("up_to_date");
             return false;
           case pending_action_e::keep:
+            set_outcome("ready");
             set_result("Update " + state_.pending->version + " ready; installs at the next safe moment");
             return false;
           case pending_action_e::discard:
             discard_pending("no longer the newest eligible release");
             set_result("Up to date");
+            set_outcome("up_to_date");
             return false;
           case pending_action_e::fetch:
             break;
@@ -557,6 +609,7 @@ namespace updater {
 
         auto ref = download_verified(*target);
         if (!ref) {
+          set_outcome("error");
           return false;
         }
         if (state_.pending && state_.pending->version != ref->version) {
@@ -569,17 +622,52 @@ namespace updater {
           s.pending = p;
           s.last_result = "Update " + ref->version + " ready; installs at the next safe moment";
         });
+        set_outcome("ready");
         tray_ready(ref->version, 1);
         ensure_rollback(releases);
         return true;
       }
 
       void check_cycle() {
+        {
+          std::lock_guard lg {mutex_};
+          checking_ = true;
+          check_requested_ = false;  // this check serves any pending request
+          check_outcome_.clear();
+        }
+        bool new_pending = false;
         if (auto releases = fetch_releases()) {
-          apply_releases(*releases);
+          new_pending = apply_releases(*releases);
           if (state_.pending && mode_ == mode_e::enabled && auto_install_ok()) {
             ensure_rollback(*releases);
           }
+        }
+        bool tell_tray = false;
+        std::string outcome;
+        {
+          std::lock_guard lg {mutex_};
+          checking_ = false;
+          tell_tray = tray_wants_result_;
+          tray_wants_result_ = false;
+          outcome = check_outcome_;
+        }
+        if (tell_tray) {
+          report_to_tray(outcome, new_pending);
+        }
+      }
+
+      /// Result of a check started from the tray.
+      void report_to_tray(const std::string &outcome, bool new_pending) {
+        if (outcome == "ready" && state_.pending) {
+          if (!new_pending) {
+            tray_ready(state_.pending->version, 1);  // a new download has already shown this notification
+          }
+        } else if (outcome == "up_to_date") {
+          tray_message("apollo-lts is up to date.");
+        } else if (outcome == "available") {
+          tray_message("apollo-lts " + state_.available + " is available. It was not downloaded.");
+        } else {
+          tray_message("The update check failed. See the log or the web UI.");
         }
       }
 
@@ -597,6 +685,9 @@ namespace updater {
             std::lock_guard lg {mutex_};
             if (install_requested_) {
               return false;  // "update now" clicked: the main loop takes the manual path
+            }
+            if (check_requested_) {
+              return false;  // "check now" clicked: check first; the countdown can start again afterwards
             }
           }
           const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - begin);
@@ -824,17 +915,36 @@ namespace updater {
           return;
         }
         write_marker();
-        if (mode_ == mode_e::disabled || !current_any_) {
-          BOOST_LOG(info) << "Updater: not checking for updates"sv << (current_any_ ? " (auto_update = disabled)"sv : ""sv);
+        if (!current_any_) {
+          BOOST_LOG(info) << "Updater: not checking for updates"sv;
           return;
+        }
+        if (mode_ == mode_e::disabled) {
+          BOOST_LOG(info) << "Updater: not checking for updates (auto_update = disabled)"sv;
+          // Only a manual check wakes us. Until then, don't touch the updates directory.
+          std::unique_lock lk {mutex_};
+          cv_.wait(lk, [this]() {
+            return stop_ || check_requested_;
+          });
+          if (stop_) {
+            return;
+          }
         }
 
         std::string error;
         auto dir = platform::secure_updates_dir(true, error);
         if (!dir) {
           BOOST_LOG(warning) << "Updater: "sv << error << "; auto-update is off"sv;
-          std::lock_guard lg {mutex_};
-          blocked_reason_ = "updates directory unusable: " + error;
+          bool tell_tray = false;
+          {
+            std::lock_guard lg {mutex_};
+            blocked_reason_ = "updates directory unusable: " + error;
+            check_outcome_ = checking_ ? "error" : "";
+            tell_tray = tray_wants_result_;
+          }
+          if (tell_tray) {
+            tray_message("The update check failed. See the log or the web UI.");
+          }
           return;
         }
         dir_ = *dir;
@@ -860,6 +970,18 @@ namespace updater {
         auto next_auto_attempt = std::chrono::steady_clock::time_point {};
 
         while (!stopping()) {
+          bool check_now = false;
+          {
+            std::lock_guard lg {mutex_};
+            check_now = check_requested_;
+          }
+          if (check_now) {
+            check_cycle();
+            if (mode_ != mode_e::disabled) {
+              next_check = std::chrono::steady_clock::now() + next_check_delay(unit(rng));
+            }
+          }
+
           bool manual = false;
           {
             std::lock_guard lg {mutex_};
@@ -890,7 +1012,7 @@ namespace updater {
             }
           }
 
-          if (std::chrono::steady_clock::now() >= next_check) {
+          if (mode_ != mode_e::disabled && std::chrono::steady_clock::now() >= next_check) {
             check_cycle();
             next_check = std::chrono::steady_clock::now() + next_check_delay(unit(rng));
           }
@@ -899,7 +1021,7 @@ namespace updater {
           }
 
           const auto since_start = std::chrono::steady_clock::now() - start_time_;
-          sleep_for(since_start < safe_params_t {}.startup_window_end + 5s ? 1s : 30s);
+          sleep_for(since_start < safe_params_t {}.startup_window_end + 5s ? 1s : 30s, true);
         }
       }
 
@@ -908,6 +1030,12 @@ namespace updater {
       std::condition_variable cv_;
       bool stop_ = false;
       bool install_requested_ = false;
+      bool alive_ = false;  ///< The thread is running.
+      bool checking_ = false;  ///< A check is queued or running.
+      bool check_requested_ = false;  ///< A manual check is queued.
+      bool tray_wants_result_ = false;
+      std::string check_outcome_;
+      std::optional<std::chrono::steady_clock::time_point> last_forced_check_;
       std::atomic<bool> installing_now_ {false};
       state_t state_;  ///< Written only by the updater thread (under mutex_); read by status().
       fs::path dir_;
@@ -940,6 +1068,25 @@ namespace updater {
 
   install_now_e request_install_now(bool confirmed_streaming) {
     return instance().request_install_now(confirmed_streaming);
+  }
+
+  check_request_t request_check_now(bool from_tray) {
+    return instance().request_check_now(from_tray);
+  }
+
+  void tray_check_now() {
+    const auto r = request_check_now(true);
+    switch (r.result) {
+      case check_now_e::started:
+      case check_now_e::in_progress:
+        break;  // the result is shown when the check ends
+      case check_now_e::throttled:
+        tray_message("Please wait " + std::to_string(r.retry_after.count()) + " s before checking again.");
+        break;
+      case check_now_e::unavailable:
+        tray_message("Update checks are not available right now.");
+        break;
+    }
   }
 
   void tray_install_now() {

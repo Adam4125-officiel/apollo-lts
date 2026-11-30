@@ -98,6 +98,12 @@ namespace system_tray {
     updater::tray_install_now();
   }
 
+  // apollo-lts: "Check for updates" menu item
+  static void tray_check_updates_cb([[maybe_unused]] struct tray_menu *item) {
+    BOOST_LOG(info) << "Updater: \"check for updates\" clicked in the system tray"sv;
+    updater::tray_check_now();
+  }
+
   void tray_quit_cb([[maybe_unused]] struct tray_menu *item) {
     BOOST_LOG(info) << "Quitting from system tray"sv;
 
@@ -139,6 +145,7 @@ namespace system_tray {
   #ifdef _WIN32
         {.text = "Reset Display Device Config", .cb = tray_reset_display_device_config_cb},
   #endif
+        {.text = "Check for updates", .cb = tray_check_updates_cb},  // apollo-lts
         {.text = "Restart", .cb = tray_restart_cb},
         {.text = "Quit", .cb = tray_quit_cb},
         {.text = nullptr, .cb = tray_update_now_cb},  // apollo-lts: hidden (acts as the end) until an update is pending
@@ -473,6 +480,26 @@ namespace system_tray {
       }
       updater::tray_install_now();
     };
+    tray_update(&tray);
+  }
+
+  void update_tray_update_message(const std::string &text) {
+    if (!tray_initialized) {
+      return;
+    }
+    static std::string title;
+    static std::string message;
+    title = "Apollo update check";
+    message = text;
+    tray.notification_title = nullptr;
+    tray.notification_text = nullptr;
+    tray.notification_cb = nullptr;
+    tray.notification_icon = nullptr;
+    tray_update(&tray);
+    // The library may keep the previous callback; ours checks the title before installing.
+    tray.notification_title = title.c_str();
+    tray.notification_text = message.c_str();
+    tray.notification_icon = TRAY_ICON;
     tray_update(&tray);
   }
 

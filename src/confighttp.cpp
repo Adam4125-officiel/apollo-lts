@@ -1400,6 +1400,39 @@ namespace confighttp {
   }
 
   /**
+   * @brief apollo-lts: "Check for updates now". Doesn't wait for the check; poll `GET /api/update` until
+   * `checking` is false. The body is ignored.
+   * @param response The HTTP response object.
+   * @param request The HTTP request object.
+   */
+  void checkUpdate(resp_https_t response, req_https_t request) {
+    if (!validateContentType(response, request, "application/json") || !authenticate(response, request)) {
+      return;
+    }
+
+    print_req(request);
+
+    const auto check = updater::request_check_now();
+    auto output_tree = updater::status();
+    output_tree["status"] = false;
+    switch (check.result) {
+      case updater::check_now_e::started:
+      case updater::check_now_e::in_progress:
+        output_tree["status"] = true;
+        break;
+      case updater::check_now_e::throttled:
+        output_tree["throttled"] = true;
+        output_tree["retry_after"] = check.retry_after.count();
+        output_tree["error"] = "Please wait " + std::to_string(check.retry_after.count()) + " s before checking again.";
+        break;
+      case updater::check_now_e::unavailable:
+        output_tree["error"] = "Update checks are not available right now.";
+        break;
+    }
+    send_response(response, output_tree);
+  }
+
+  /**
    * @brief apollo-lts: "Update now". Body: {"confirm_streaming": bool}. Nothing about the update comes from the
    * client; the server re-checks whether a stream is active.
    * @param response The HTTP response object.
@@ -1694,6 +1727,7 @@ namespace confighttp {
     server.resource["^/api/quit$"]["POST"] = quit;
     server.resource["^/api/reset-display-device-persistence$"]["POST"] = resetDisplayDevicePersistence;
     server.resource["^/api/update$"]["GET"] = getUpdateStatus;  // apollo-lts: auto-update
+    server.resource["^/api/update/check$"]["POST"] = checkUpdate;  // apollo-lts: auto-update
     server.resource["^/api/update/install$"]["POST"] = installUpdate;  // apollo-lts: auto-update
     server.resource["^/api/password$"]["POST"] = savePassword;
     server.resource["^/api/clients/unpair-all$"]["POST"] = unpairAll;

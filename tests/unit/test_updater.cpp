@@ -386,3 +386,15 @@ TEST(UpdaterPolicy, CheckIntervalJitter) {
   EXPECT_EQ(next_check_delay(1.0), std::chrono::seconds(26h));
   EXPECT_EQ(next_check_delay(7.0), std::chrono::seconds(26h));
 }
+
+TEST(UpdaterForcedCheck, RateLimitedToOnePerMinute) {
+  using namespace std::chrono_literals;
+  const std::chrono::steady_clock::time_point last {1000s};
+  EXPECT_EQ(updater::forced_check_wait(std::nullopt, last), 0s);
+  EXPECT_EQ(updater::forced_check_wait(last, last), 60s);
+  EXPECT_EQ(updater::forced_check_wait(last, last + 1ms), 60s);  // rounded up
+  EXPECT_EQ(updater::forced_check_wait(last, last + 59s), 1s);
+  EXPECT_EQ(updater::forced_check_wait(last, last + 59999ms), 1s);
+  EXPECT_EQ(updater::forced_check_wait(last, last + 60s), 0s);
+  EXPECT_EQ(updater::forced_check_wait(last, last + 61s), 0s);
+}

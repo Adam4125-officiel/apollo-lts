@@ -93,6 +93,9 @@ namespace system_tray {
    */
   void update_tray_update_ready(const std::string &version, int notify);
 
+  /// apollo-lts: a notification about a manual update check. Clicking it does nothing.
+  void update_tray_update_message(const std::string &text);
+
   /// apollo-lts: no update is pending any more; hides the "Update now" menu item.
   void update_tray_update_cleared();
   /**

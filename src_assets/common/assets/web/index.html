@@ -75,6 +75,13 @@
         <div v-if="autoUpdate.mode === 'enabled' && !autoUpdate.auto_install && autoUpdate.blocked_reason" class="text-warning">{{ autoUpdate.blocked_reason }}</div>
         <div>{{ $t('index.auto_update_last_check') }}: {{ autoUpdate.last_check ? new Date(autoUpdate.last_check * 1000).toLocaleString() : $t('index.auto_update_never') }}</div>
         <div v-if="autoUpdate.last_result">{{ $t('index.auto_update_last_result') }}: {{ autoUpdate.last_result }}</div>
+        <div class="mt-2">
+          <button class="btn btn-primary" :disabled="checkingUpdate || autoUpdate.installing" @click="checkNow">
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" v-if="checkingUpdate"></span>
+            {{ $t(checkingUpdate ? 'index.auto_update_checking' : 'index.auto_update_check_now') }}
+          </button>
+        </div>
+        <div v-if="checkResult" :class="['alert', 'mt-2', checkResult.type]" role="status">{{ checkResult.text }}</div>
         <div v-if="autoUpdate.installing" class="alert alert-info mt-2">{{ $t('index.auto_update_installing') }}</div>
         <div v-else-if="autoUpdate.pending_version" class="alert alert-success mt-2 d-flex align-items-center justify-content-between">
           <span>{{ $t('index.auto_update_ready', { version: autoUpdate.pending_version }) }}</span>
@@ -117,6 +124,8 @@
         autoUpdate: null,  // apollo-lts
         updateRequested: false,
         updateError: null,
+        checkingUpdate: false,
+        checkResult: null,
       }
     },
     async created() {
@@ -152,6 +161,53 @@
       this.loading = false;
     },
     methods: {
+      // apollo-lts: "Check now". The server checks in the background; poll until it is done.
+      async checkNow() {
+        this.checkingUpdate = true;
+        this.checkResult = null;
+        this.updateError = null;
+        try {
+          let state = await fetch("./api/update/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+          }).then((r) => r.json());
+          if (!state.status) {
+            const text = state.throttled
+              ? this.$t('index.auto_update_check_throttled', { seconds: state.retry_after })
+              : this.$t('index.auto_update_check_unavailable');
+            this.checkResult = { type: 'alert-warning', text };
+            return;
+          }
+          // A download can take minutes; give up on the spinner after 15.
+          const deadline = Date.now() + 15 * 60 * 1000;
+          while (state.checking && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            state = await fetch("./api/update").then((r) => {
+              if (!r.ok) throw new Error(r.statusText);
+              return r.json();
+            });
+            this.autoUpdate = state;
+          }
+          this.autoUpdate = state;
+          if (state.checking) {
+            this.checkResult = { type: 'alert-info', text: this.$t('index.auto_update_check_still_running') };
+          } else if (state.check_outcome === 'up_to_date') {
+            this.checkResult = { type: 'alert-success', text: this.$t('index.auto_update_check_up_to_date') };
+          } else if (state.check_outcome === 'ready') {
+            this.checkResult = { type: 'alert-success', text: this.$t('index.auto_update_check_ready', { version: state.pending_version }) };
+          } else if (state.check_outcome === 'available') {
+            this.checkResult = { type: 'alert-info', text: this.$t('index.auto_update_check_available', { version: state.available_version }) };
+          } else {
+            this.checkResult = { type: 'alert-danger', text: this.$t('index.auto_update_check_error') };
+          }
+        } catch (e) {
+          console.error(e);
+          this.checkResult = { type: 'alert-danger', text: this.$t('index.auto_update_check_error') };
+        } finally {
+          this.checkingUpdate = false;
+        }
+      },
       // apollo-lts: "Update now". The server decides whether a stream is active; confirm before disconnecting it.
       async updateNow(confirmStreaming) {
         this.updateError = null;

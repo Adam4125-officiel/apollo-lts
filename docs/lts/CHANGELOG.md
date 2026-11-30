@@ -10,6 +10,9 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   display overrides, scale factor, gamepad, session options, prep/state commands), so a separate app that only holds
   display overrides is no longer needed. A "Show to clients" switch hides it from client app lists (en + fr). See
   `FEATURE-per-app-display.md`.
+- "Check for updates now": a "Check now" button on the home page update card (en + fr) and a "Check for updates" tray
+  menu item. Rate-limited to one per 60 s. It also works with `auto_update = disabled`, which like `notify` only
+  reports and never downloads or installs. New endpoint `POST /api/update/check`.
 
 ## v1.0.0-rc.2 (2026-11-30, pre-release, not human-tested)
 
