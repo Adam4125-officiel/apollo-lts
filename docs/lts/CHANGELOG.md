@@ -5,6 +5,17 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+### Security
+- Hardening backported from upstream Sunshine fixes that shipped without an advisory (details and the full review in
+  `SECURITY-BACKPORTS.md`):
+  - Pairing an already paired client again no longer adds a second entry with the same certificate. Before, unpairing
+    one of the two entries left the client trusted. Entries duplicated by earlier versions are not removed
+    automatically: check the client list once and unpair any duplicate.
+  - After a failed or abandoned pairing attempt (e.g. a wrong OTP), the client can retry right away instead of getting
+    "already exists" for 5 minutes.
+  - Hex config values longer than their type no longer overflow a buffer.
+  - Audio and video UDP receives no longer share one endpoint.
+
 ### Changed
 - CI: non-tag Windows builds cache compiler output (ccache) and npm downloads, and docs-only pull requests and
   `master` pushes no longer build. Tag (release) builds use neither of the new caches. See `BUILD-AND-RELEASE.md`.

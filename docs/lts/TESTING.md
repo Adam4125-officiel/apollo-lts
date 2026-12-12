@@ -50,6 +50,10 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
 - [ ] S2. Unpairing a device blocks it immediately, without restarting the service.
 - [ ] S3. Text input from client (including emoji / non-Latin characters) works and doesn't crash the host.
 - [ ] S4. After a long session (30+ min) the service is still running (no crash in the log).
+- [ ] S5. (from v1.0.1) Pair a device that is already paired again (PIN or OTP). The web UI client list still shows
+  it **once**. Unpair it: it is blocked immediately (as S2).
+- [ ] S6. (from v1.0.1) Start an OTP pairing and enter a wrong OTP on the client, then retry right away with the correct
+  one: it pairs without a 5-minute wait or an "already exists" error.
 
 ## D. Per-app display overrides (feature builds)
 
