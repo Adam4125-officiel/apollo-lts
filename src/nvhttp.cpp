@@ -373,8 +373,34 @@ namespace nvhttp {
     client_root = client;
   }
 
+  // apollo-lts: adapted from Sunshine 0daeb0e35.
+  p_named_cert_t find_named_cert_by_certificate(const std::vector<p_named_cert_t> &named_devices, const std::string &cert_pem) {
+    auto certificate = crypto::x509(cert_pem);
+    if (!certificate) {
+      return nullptr;
+    }
+
+    for (const auto &named_cert_p : named_devices) {
+      auto existing_certificate = crypto::x509(named_cert_p->cert);
+      if (existing_certificate && X509_cmp(existing_certificate.get(), certificate.get()) == 0) {
+        return named_cert_p;
+      }
+    }
+    return nullptr;
+  }
+
   void add_authorized_client(const p_named_cert_t& named_cert_p) {
     client_t &client = client_root;
+
+    // apollo-lts: re-pairing an already paired client must not add a second entry with the same certificate:
+    // unpairing one entry would leave the client trusted through the other. Keep the existing entry (its name,
+    // permissions and commands are the ones that already applied, since verification uses the first match).
+    // Upstream (Sunshine 0daeb0e35) replaces the old entry instead; Apollo keeps it to preserve per-client settings.
+    if (auto existing = find_named_cert_by_certificate(client.named_devices, named_cert_p->cert)) {
+      BOOST_LOG(info) << "Pairing: client certificate is already paired, keeping the existing entry"sv;
+      return;
+    }
+
     client.named_devices.push_back(named_cert_p);
 
 #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
@@ -538,6 +564,18 @@ namespace nvhttp {
     sess.async_insert_pin.expires_at = now + PAIRING_SESSION_TIMEOUT;
     map_id_sess.emplace(sess.client.uniqueID, std::move(sess));
     return pair_session_insert_e::ADDED;
+  }
+
+  // apollo-lts: backport of Sunshine c33f3b46f.
+  bool evict_abandoned_pair_session(const std::string &unique_id) {
+    std::scoped_lock lock(map_id_sess_mutex);
+    const auto sess_it = map_id_sess.find(unique_id);
+    if (sess_it == map_id_sess.end() || sess_it->second.last_phase == PAIR_PHASE::NONE) {
+      return false;
+    }
+
+    map_id_sess.erase(sess_it);
+    return true;
   }
 
   bool is_valid_pairing_id(const std::string_view pairing_id) {
@@ -905,7 +943,19 @@ namespace nvhttp {
 
         std::unique_lock lock(map_id_sess_mutex);
         std::string pairing_id;
-        switch (insert_pair_session(std::move(sess), pairing_id)) {
+        // apollo-lts: keep a copy so an abandoned handshake can be replaced (backport of Sunshine c33f3b46f).
+        // The copy holds no cipher key yet (only set by getservercert), so copying the plain fields is enough.
+        pair_session_t retry_sess;
+        retry_sess.client = sess.client;
+        retry_sess.async_insert_pin.response = sess.async_insert_pin.response;
+        retry_sess.async_insert_pin.salt = sess.async_insert_pin.salt;
+        retry_sess.async_insert_pin.address = sess.async_insert_pin.address;
+        auto insert_result = insert_pair_session(std::move(sess), pairing_id);
+        if (insert_result == pair_session_insert_e::ALREADY_EXISTS && evict_abandoned_pair_session(uniqID)) {
+          BOOST_LOG(info) << "Pairing: replacing an abandoned in-progress pairing session"sv;
+          insert_result = insert_pair_session(std::move(retry_sess), pairing_id);
+        }
+        switch (insert_result) {
           case pair_session_insert_e::ALREADY_EXISTS:
             tree.put("root.paired", 0);
             tree.put("root.<xmlattr>.status_code", 409);
