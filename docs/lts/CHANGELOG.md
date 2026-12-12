@@ -5,6 +5,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+## v1.0.1 (2026-12-12, stable)
+
+Same code as `v1.0.1-rc.1`. Promoted by the owner without a manual hardware test, after CI and a code review of every change (DECISIONS #37).
+
 ## v1.0.1-rc.1 (2026-12-12, pre-release, not human-tested)
 
 ### Security
