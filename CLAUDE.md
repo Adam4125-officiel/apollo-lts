@@ -25,6 +25,9 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 - **`v1.0.0` stable shipped 2026-11-30** (same code as `v1.0.0-rc.4`). Owner-tested end to end on real hardware:
   install over Apollo, per-app display (D3, D9), auto-update (U1), bad signature rejected (U2), rollback (U4),
   update notification (U7). U3 was skipped by owner decision. See `docs/lts/CHANGELOG.md` and `ROADMAP.md`.
+- **`v1.0.1-rc.1` pre-release published 2026-12-12** (rc channel): hardening from upstream fixes without an advisory
+  (duplicate-cert re-pairing, abandoned pairing sessions, `from_hex` bound, UDP endpoints). Owner test pending
+  (TESTING.md S1, S2, S5, S6, A4–A6); `v1.0.1` stable needs the owner's OK after that.
 - Shipped on top of the original two goals: per-app display overrides (incl. per-app revert-on-disconnect), an editable
   and hideable built-in Virtual Display entry, signed silent auto-update with rollback and "check now", installer
   upgrade safety (config backup, keeps the install folder), French UI strings, apollo-lts links/publisher, weekly
