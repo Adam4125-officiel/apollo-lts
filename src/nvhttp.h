@@ -165,6 +165,24 @@ namespace nvhttp {
   bool cancel_pairing(std::string_view pairing_id);
 
   /**
+   * @brief Evict an in-progress pairing session that the client abandoned.
+   * @details apollo-lts: backport of Sunshine c33f3b46f. A fresh `getservercert` means the client started over;
+   * the old handshake can never resume, so a session past the PIN phase is dropped instead of blocking the retry
+   * until it expires. Sessions still waiting for operator approval (`last_phase == NONE`) are left untouched.
+   * @param unique_id Client-provided pairing-session identifier.
+   * @return `true` when an in-progress session was evicted.
+   */
+  bool evict_abandoned_pair_session(const std::string &unique_id);
+
+  /**
+   * @brief Find the paired entry whose certificate is the same X.509 identity as `cert_pem`.
+   * @details apollo-lts: adapted from Sunshine 0daeb0e35. Used so that re-pairing an already paired client does not
+   * create a second trusted entry that would survive unpairing the first one.
+   * @return The matching entry, or nullptr when there is none or `cert_pem` cannot be parsed.
+   */
+  crypto::p_named_cert_t find_named_cert_by_certificate(const std::vector<crypto::p_named_cert_t> &named_devices, const std::string &cert_pem);
+
+  /**
    * @brief removes the temporary pairing session
    * @param sess
    */
