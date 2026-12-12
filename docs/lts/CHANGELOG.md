@@ -5,6 +5,8 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+## v1.0.1-rc.1 (2026-12-12, pre-release, not human-tested)
+
 ### Security
 - Hardening backported from upstream Sunshine fixes that shipped without an advisory (details and the full review in
   `SECURITY-BACKPORTS.md`):
