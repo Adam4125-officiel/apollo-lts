@@ -42,6 +42,7 @@ Newest last. Don't reopen a decision without a new reason; add a new entry that 
 | 36 | 2026-11-30 | CI uses ccache and an npm cache for non-tag builds only; tag builds use neither. The weekly run recompiles and refreshes the ccache. Docs-only PRs and `master` pushes are skipped. | Faster builds without letting a cache influence a signed release. |
 
 | 36 | 2026-11-30 | Ship `v1.0.0` stable from the rc.4 code. U3 (no auto-install while streaming) skipped by the owner; covered by unit tests (safe-moment logic) only. | Owner decision after A, D3, D9, U1, U2, U4, U7 passed on real hardware. |
+| 37 | 2026-12-12 | Ship `v1.0.1` stable from the rc.1 code without the manual TESTING.md run (S1, S2, S5, S6, A4–A6). Exception to the CLAUDE.md rule that stable needs an owner test. | Owner decision. The pairing changes only run when a device pairs and are covered by unit tests on Windows CI; the UDP endpoint change is identical to upstream's and was code-reviewed. A real stream was not tested; if it breaks, hosts reinstall `v1.0.0` by hand (rollback does not trigger while the service starts). |
 
 ## Pending owner decisions
 
