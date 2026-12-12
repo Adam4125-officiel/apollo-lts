@@ -4,7 +4,7 @@ Every Sunshine/Apollo security advisory published since Apollo's last upstream m
 ones that turn out not to apply. Older Sunshine advisories are listed too, so that the advisory watch can tell
 they were reviewed. Rules are in `CLAUDE.md` → "Security backport rules".
 
-**Baseline facts (checked 2026-11-29):**
+**Baseline facts (checked 2026-11-29; advisory list re-checked 2026-12-12, no new advisory):**
 - Apollo's last stable release: v0.4.6 (2025-07-13). Last pre-release: v0.4.7-alpha.1 (2025-08-12). A `v0.4.8` tag exists (2025-09-27) but was never released.
 - Apollo `master` last merged `sunshine/master` on 2025-09-26. About 1,015 Sunshine commits since.
 - Apollo `master` last commit: 2026-05-21 (backport of GHSA-ph75-mgxh-mv57). No later activity.
@@ -45,6 +45,30 @@ record the evidence (commit SHA).
 | [GHSA-r3rw-mx4q-7vfp](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-r3rw-mx4q-7vfp) | CVE-2024-31226 | medium | 2024-05-16 | Unquoted executable path in the Windows service helper | fixed in Apollo (verified in code) | Sunshine `93e62234` is in Apollo master, v0.4.6 and our tree. `RunTerminationHelper()` in `tools/sunshinesvc.cpp` quotes the module path and passes it as the application name to `CreateProcessAsUserW`. **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
 | [GHSA-v8gw-jw28-v55m](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-v8gw-jw28-v55m) | CVE-2024-31221 | medium | 2024-04-07 | Unpaired clients may regain access until restart | fixed in Apollo (verified in code) | Sunshine `b7aa8119` is in Apollo master, v0.4.6 and our tree. `erase_all_clients()` and `load_state()` in `src/nvhttp.cpp` call `cert_chain.clear()`. **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
 | [GHSA-6rg7-7m3w-w5wc](https://github.com/LizardByte/Sunshine/security/advisories/GHSA-6rg7-7m3w-w5wc) | CVE-2024-31220 | medium | 2024-04-05 | Unauthenticated arbitrary file read via the web UI | fixed in Apollo (verified in code) | Sunshine `35b66085` (the v0.18.0-era fix for this endpoint, identified from the code and release notes, not linked by the advisory) is in Apollo master, v0.4.6 and our tree. `getNodeModules()` in `src/confighttp.cpp` canonicalizes the path and rejects anything outside the web `assets` directory (`isChildPath`). **Verified:** `git merge-base --is-ancestor`, code review. **Not verified:** no runtime test. |
+
+## Upstream fixes without an advisory (reviewed 2026-12-12)
+
+The advisory watcher only sees published GHSAs. On 2026-12-12 the Sunshine commits since Apollo's last merge
+(`1a96d1351`, 2025-09-26, ~1,055 commits) were screened by keyword, merge commits included, and the
+security-relevant ones read. The network-facing bundled libraries were compared with Sunshine's pins as well.
+Verdict for every commit that was looked at, so nobody has to redo this:
+
+| Upstream commit | Summary | Verdict | Our commit | Notes |
+|---|---|---|---|---|
+| [f86c4c9c1](https://github.com/SunshineStream/Sunshine/commit/f86c4c9c1113d4590ba1309ea1de2e57d47cbb22) | `util::from_hex` bounded to the target size | ported | 440fcf14 | A hex value longer than the target type overflowed a stack buffer. In Apollo only config values reach it (admin); the pairing salt is cut to 32 digits first. **Verified:** new `UtilityFromHexBoundsTest` (also checked locally under AddressSanitizer: old code fails, new code passes), Windows CI. |
+| [c10125088](https://github.com/SunshineStream/Sunshine/commit/c10125088da1f61e72fe1c65faa996a297490d36) | Separate audio/video UDP receive endpoints | ported | 976e816b | Shared endpoint between two outstanding receives: a ping's source address could come from the other socket. **Verified:** Windows CI build. **Not verified:** upstream loopback test not ported (needs Sunshine-only test hooks); live streaming (owner: TESTING.md A6, S4). |
+| [0daeb0e35](https://github.com/SunshineStream/Sunshine/commit/0daeb0e35bd320ccea758fca35342661a79d56b1) | Duplicate client certificates on re-pairing | ported (adapted) | c464ae804 | Re-pairing a paired client added a second entry with the same certificate; unpairing one left the client trusted. Apollo now keeps the existing entry instead of replacing it (keeps per-client permissions/commands). Existing duplicates in `sunshine_state.json` are not cleaned up. **Verified:** `PairingDuplicateCertificateTest`, Windows CI. **Not verified:** real re-pairing (owner: TESTING.md S5). |
+| [c33f3b46f](https://github.com/SunshineStream/Sunshine/commit/c33f3b46faec2d24f03caf0de053af0fb7dd5dec) | Replace an abandoned in-progress pairing session | ported | c464ae804 | Follow-up to our GHSA-36ff port: a session left past the PIN/OTP phase (e.g. wrong OTP) blocked retries from the same `uniqueid` with 409 for 5 min. Sessions waiting for operator approval are never evicted. **Verified:** `PairingAbandonedSessionTest`, Windows CI. **Not verified:** real OTP retry (owner: TESTING.md S6). |
+| [127b49483](https://github.com/SunshineStream/Sunshine/commit/127b494836bdc53d6c31258e4451266fb71bd518) | `from_hex` reads an odd digit count with a leading zero | n/a | — | Functional change to config parsing, no memory-safety impact once f86c4c9c1 is in. |
+| [31b85802d](https://github.com/SunshineStream/Sunshine/commit/31b85802d0550adee6e31968e236bcc1ad46e9b7) | Redact `csrf_allowed_origins` in logs, validate origins | n/a | — | Apollo has no `csrf_allowed_origins` option; `sunshine.conf` holds no secrets (credentials are a separate file). |
+| [c8ea783cd](https://github.com/SunshineStream/Sunshine/commit/c8ea783cdaadd6fbe14ecd91fd11412b23982575) | Open browser URLs through the Windows shell | n/a | — | Apollo's `open_url` only receives `https://localhost:<port>[path]` built internally. |
+| [10383ad0a](https://github.com/SunshineStream/Sunshine/commit/10383ad0ad7b401aeaf9f6f797b9cab0c467f1f5) | `download_file` treats HTTP errors as failures | n/a | — | Only caller is the admin-only cover download, restricted to `images.igdb.com`. The auto-updater does not use it. |
+| [aa21069bc](https://github.com/SunshineStream/Sunshine/commit/aa21069bc) | Apply `ping_timeout` to the ENet control peer | n/a | — | Reliability (longer ENet timeouts), not security. |
+| [13ca613c5](https://github.com/SunshineStream/Sunshine/commit/13ca613c57c41140b4c3185f8d42dfee3b44315e) | Valid HTTP responses for app artwork failures | n/a | — | HTTP correctness on an endpoint for paired clients only. |
+| [2a770e78c](https://github.com/SunshineStream/Sunshine/commit/2a770e78c) | `creds help` falls through | n/a | — | Local CLI only; Apollo has the same fall-through. Not ported (out of scope). |
+| moonlight-common-c RTSP parser (`5ec8397`, `aeba988`, `4caba5a`) | Leak on duplicate options, parser rework, serializer checks | deferred | — | Apollo pins ClassicOldSong's fork (`c9994368`, 2025-09). The parser only runs while a paired client's launch is pending, and encrypted RTSP is authenticated before parsing; `4caba5a` hardens serialization of host-built messages. Bumping means forking the submodule: owner's call. |
+| ENet (`115a10b`→`dc2b340`) | Portability, transient `WSAENOBUFS` | n/a | — | No security change. |
+| Simple-Web-Server | Sunshine pin vs Apollo's fork | n/a | — | Only upstream change since the common base is a Boost 1.89 build fix. |
 
 ## Watching for new advisories
 
