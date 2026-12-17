@@ -263,6 +263,22 @@ onMounted(() => {
               v-model="config.hide_tray_controls"
               default="false"
     ></Checkbox>
+
+    <!-- apollo-lts: emergency stop hotkey (docs/lts/FEATURE-emergency-hotkey.md), Windows only -->
+    <template v-if="platform === 'windows'">
+    <Checkbox class="mb-3"
+              id="emergency_hotkey"
+              locale-prefix="config"
+              v-model="config.emergency_hotkey"
+              default="false"
+    ></Checkbox>
+    <div class="mb-3" v-if="config.emergency_hotkey === 'enabled'">
+      <label for="emergency_hotkey_keys" class="form-label">{{ $t('config.emergency_hotkey_keys') }}</label>
+      <input type="text" class="form-control monospace" id="emergency_hotkey_keys" placeholder="Ctrl+Alt+Shift+F12"
+             v-model="config.emergency_hotkey_keys" />
+      <div class="form-text">{{ $t('config.emergency_hotkey_keys_desc') }}</div>
+    </div>
+    </template>
   </div>
 </template>
 

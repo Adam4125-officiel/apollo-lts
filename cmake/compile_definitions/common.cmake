@@ -118,6 +118,10 @@ set(SUNSHINE_TARGET_FILES
         "${CMAKE_SOURCE_DIR}/src/updater/version.cpp"  # apollo-lts: auto-update
         "${CMAKE_SOURCE_DIR}/src/updater/version.h"  # apollo-lts: auto-update
         "${CMAKE_SOURCE_DIR}/src/updater/helper_script.h"  # apollo-lts: auto-update
+        "${CMAKE_SOURCE_DIR}/src/emergency_hotkey/combo.cpp"  # apollo-lts: emergency hotkey
+        "${CMAKE_SOURCE_DIR}/src/emergency_hotkey/combo.h"  # apollo-lts: emergency hotkey
+        "${CMAKE_SOURCE_DIR}/src/emergency_hotkey/hotkey.cpp"  # apollo-lts: emergency hotkey
+        "${CMAKE_SOURCE_DIR}/src/emergency_hotkey/hotkey.h"  # apollo-lts: emergency hotkey
         "${CMAKE_SOURCE_DIR}/src/network.cpp"
         "${CMAKE_SOURCE_DIR}/src/network.h"
         "${CMAKE_SOURCE_DIR}/src/move_by_copy.h"

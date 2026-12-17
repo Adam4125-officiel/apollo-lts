@@ -1301,6 +1301,8 @@ namespace config {
     bool_f(vars, "notify_pre_releases", sunshine.notify_pre_releases);
     string_restricted_f(vars, "auto_update", sunshine.auto_update, {"enabled"sv, "notify"sv, "disabled"sv});  // apollo-lts
     string_restricted_f(vars, "update_channel", sunshine.update_channel, {"stable"sv, "rc"sv});  // apollo-lts
+    bool_f(vars, "emergency_hotkey", sunshine.emergency_hotkey);  // apollo-lts
+    string_f(vars, "emergency_hotkey_keys", sunshine.emergency_hotkey_keys);  // apollo-lts
     bool_f(vars, "legacy_ordering", sunshine.legacy_ordering);
     bool_f(vars, "forward_rumble", input.forward_rumble);
 

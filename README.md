@@ -21,6 +21,10 @@ itself when nobody is streaming or using the PC, and rolls back if the new versi
 `auto_update = notify` or `disabled` (web UI → General) to opt out. See
 [docs/lts/FEATURE-auto-update.md](docs/lts/FEATURE-auto-update.md).
 
+Also owner-approved: an **emergency stop hotkey** (off by default). Pressing Ctrl+Alt+Shift+F12 on the PC's own
+keyboard ends the running session, the same as quitting the app from the client, so the physical screens come back.
+See [docs/lts/FEATURE-emergency-hotkey.md](docs/lts/FEATURE-emergency-hotkey.md).
+
 Nothing else. It does **not** track all of Sunshine and does not add unrelated features.
 
 > [!IMPORTANT]

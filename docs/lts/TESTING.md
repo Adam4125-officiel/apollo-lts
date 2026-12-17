@@ -148,6 +148,27 @@ afterwards.
     while it is still owed (screen locked), it appears after the restart.
   - On an unlocked desktop with a fresh pending update, it appears right away.
 
+## H. Emergency stop hotkey (from `v1.1.0-rc.1`)
+
+Web UI → General → enable "Emergency stop hotkey" (keep the default Ctrl+Alt+Shift+F12), save, restart Apollo. The log
+shows `Emergency hotkey active: Ctrl+Alt+Shift+F12 (physical keyboard only)`. Keep another way in.
+
+- [ ] H1. Start a virtual-display session (physical monitors turn off). On the **PC's keyboard** press
+  Ctrl+Alt+Shift+F12: the client is disconnected as if you quit the app, the physical monitors come back in their
+  previous layout, the virtual display is gone. The log shows `Emergency hotkey: ending the session`.
+- [ ] H2. Press it again within 5 s: every monitor is on in Extend mode (log: `monitors set to extend`). Fix your layout
+  in Windows Settings → Display afterwards if needed. A press more than 5 s later is a new first press (nothing
+  happens without a session, apart from the log line).
+- [ ] H3. From the **client**, during a Desktop or virtual-display session, press Ctrl+Alt+Shift+F12 (in Moonlight or
+  Artemis, with keyboard capture so the keys reach the host): nothing happens, the session continues. Also hold
+  Ctrl+Alt+Shift on the client and press F12 on the PC: nothing happens.
+- [ ] H4. Typing on the PC's keyboard feels normal while Apollo runs with the hotkey enabled (no lag in a game or in
+  a text editor). The combo itself is not received by the foreground app.
+- [ ] H5. Lock the PC (Win+L), unlock it, then H1 again: still works. On the lock screen itself the hotkey does
+  nothing (documented limit).
+- [ ] H6. Set the combo to something invalid (e.g. `F12`), restart: the log says `invalid key combination` and the
+  hotkey is off. With the option disabled (default), nothing is logged and the combo does nothing.
+
 ## Rollback
 
 1. Run the official Apollo 0.4.6 installer.

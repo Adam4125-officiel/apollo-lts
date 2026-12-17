@@ -5,6 +5,12 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+### Added
+- Emergency stop hotkey (off by default; web UI → General): Ctrl+Alt+Shift+F12 on the PC's own keyboard ends the
+  running session the same way as quitting the app from the client, so physical monitors turned off by a virtual
+  display come back. A second press within 5 s turns every monitor on (Extend). Keys sent from a streaming client are
+  ignored. Doesn't work on the lock screen or a UAC prompt. See `FEATURE-emergency-hotkey.md`.
+
 ## v1.0.1 (2026-12-12, stable)
 
 Same code as `v1.0.1-rc.1`. Promoted by the owner without a manual hardware test, after CI and a code review of every change (DECISIONS #37).
