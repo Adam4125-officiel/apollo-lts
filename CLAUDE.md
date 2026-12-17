@@ -37,8 +37,9 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 - **Auto-update makes every stable release reach every installed host within ~a day, unattended.** Treat each stable tag
   like a deployment to machines nobody watches.
 - The owner's test host runs the **`rc` update channel** (gets RCs first); regular installs run **`stable`**.
-- **In progress for `v1.1.0-rc.1`:** emergency stop hotkey (`feat/emergency-hotkey`, TESTING.md H) and a fix for the
-  default audio device not being restored after a stream (cause still being investigated from the owner's log).
+- **`v1.1.0-rc.1` tagged 2026-12-17** (owner asked for it): emergency stop hotkey (PR #24, DECISIONS #38, TESTING.md H)
+  and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E; cause still "likely" until the
+  owner's rc log confirms it). Owner test pending.
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.
