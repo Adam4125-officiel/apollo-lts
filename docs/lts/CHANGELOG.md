@@ -10,6 +10,12 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
   running session the same way as quitting the app from the client, so physical monitors turned off by a virtual
   display come back. A second press within 5 s turns every monitor on (Extend). Keys sent from a streaming client are
   ignored. Doesn't work on the lock screen or a UAC prompt. See `FEATURE-emergency-hotkey.md`.
+### Fixed
+- After a stream, the default playback device could end up on Steam Streaming Speakers (or another device) instead of
+  the one you had before, typically when the default is a monitor's speakers: changing the display at the start of
+  the stream briefly removes the monitor's audio device, Windows picks another default, and Apollo restored that one.
+  Apollo now remembers the default from before it touched the displays, never restores Steam Streaming Speakers, and
+  logs which device it restores.
 
 ## v1.0.1 (2026-12-12, stable)
 

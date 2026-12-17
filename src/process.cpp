@@ -24,6 +24,7 @@
 #include <openssl/sha.h>
 
 // local includes
+#include "audio.h"  // apollo-lts: remember_host_sink()
 #include "builtin_vdisplay.h"  // apollo-lts
 #include "config.h"
 #include "crypto.h"
@@ -289,6 +290,7 @@ namespace proc {
           target_fps *= 2;
         }
 
+        audio::remember_host_sink();  // apollo-lts: before the virtual display appears (DECISIONS #39)
         std::wstring vdisplayName = VDISPLAY::createVirtualDisplay(
           device_uuid_str.c_str(),
           device_name.c_str(),

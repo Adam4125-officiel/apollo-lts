@@ -3,6 +3,9 @@
  * @brief Definitions for audio capture and encoding.
  */
 // standard includes
+#include <chrono>
+#include <mutex>
+#include <optional>
 #include <thread>
 
 // lib includes
@@ -10,6 +13,7 @@
 
 // local includes
 #include "audio.h"
+#include "audio_host_sink.h"  // apollo-lts
 #include "config.h"
 #include "globals.h"
 #include "logging.h"
@@ -187,8 +191,11 @@ namespace audio {
     // Only the first to start a session may change the default sink
     if (!ref->sink_flag->exchange(true, std::memory_order_acquire)) {
       // If the selected sink is different than the current one, change sinks.
-      ref->restore_sink = ref->sink.host != *sink;
-      if (ref->restore_sink) {
+      // apollo-lts: compare with the actual default, and also restore when the device to restore is not the
+      // current default (it was moved while the displays changed). Same as upstream when both are equal.
+      const bool switch_sink = ref->default_at_start != *sink;
+      ref->restore_sink = switch_sink || ref->sink.host != ref->default_at_start;
+      if (switch_sink) {
         if (control->set_sink(*sink)) {
           return;
         }
@@ -268,6 +275,63 @@ namespace audio {
     return ctx.control->is_sink_available(sink);
   }
 
+  // apollo-lts: default playback device recorded before the displays change (see remember_host_sink()).
+  namespace {
+    constexpr auto host_sink_snapshot_ttl = std::chrono::minutes {1};
+
+    struct host_sink_snapshot_t {
+      std::string sink;
+      std::chrono::steady_clock::time_point taken;
+    };
+
+    std::mutex host_sink_snapshot_mutex;
+    std::optional<host_sink_snapshot_t> host_sink_snapshot;
+
+    bool is_virtual_sink(const platf::sink_t &sink, const std::string &device) {
+      // Virtual sink names are "virtual-<format><device id>".
+      return !device.empty() && sink.null &&
+             (sink.null->stereo.ends_with(device) || sink.null->surround51.ends_with(device) ||
+              sink.null->surround71.ends_with(device));
+    }
+
+    /// Returns the recorded device if it is recent, and forgets it either way.
+    std::optional<std::string> take_host_sink_snapshot() {
+      std::lock_guard lock {host_sink_snapshot_mutex};
+      std::optional<std::string> result;
+      if (host_sink_snapshot && std::chrono::steady_clock::now() - host_sink_snapshot->taken < host_sink_snapshot_ttl) {
+        result = host_sink_snapshot->sink;
+      }
+      host_sink_snapshot.reset();
+      return result;
+    }
+  }  // namespace
+
+  void remember_host_sink() {
+    {
+      std::lock_guard lock {host_sink_snapshot_mutex};
+      if (host_sink_snapshot && std::chrono::steady_clock::now() - host_sink_snapshot->taken < host_sink_snapshot_ttl) {
+        return;  // already recorded for this launch, before any display change
+      }
+    }
+
+    auto control = platf::audio_control();
+    if (!control) {
+      return;
+    }
+    auto sink = control->sink_info();
+    if (!sink || sink->host.empty()) {
+      return;
+    }
+    if (is_virtual_sink(*sink, sink->host)) {
+      BOOST_LOG(info) << "Default audio device before the display change is the virtual sink; not recording it"sv;
+      return;
+    }
+
+    BOOST_LOG(info) << "Default audio device before the display change: "sv << sink->host;
+    std::lock_guard lock {host_sink_snapshot_mutex};
+    host_sink_snapshot = host_sink_snapshot_t {sink->host, std::chrono::steady_clock::now()};
+  }
+
   int map_stream(int channels, bool quality) {
     int shift = quality ? 1 : 0;
     switch (channels) {
@@ -303,6 +367,24 @@ namespace audio {
     }
 
     ctx.sink = std::move(*sink);
+    ctx.default_at_start = ctx.sink.host;  // apollo-lts
+
+    // apollo-lts: never treat the virtual sink, or a default Windows picked while the displays were changing, as
+    // the user's own device (docs/lts/DECISIONS.md #39).
+    {
+      const auto before_display_change = take_host_sink_snapshot();
+      const auto &sink_ref = ctx.sink;
+      auto choice = choose_host_sink(ctx.sink.host, before_display_change, config::audio.sink, [&sink_ref](const std::string &device) {
+        return is_virtual_sink(sink_ref, device);
+      });
+      if (choice.sink != ctx.sink.host) {
+        BOOST_LOG(info) << "Default audio device now: "sv << ctx.sink.host << "; will restore "sv << choice.sink
+                        << " after the stream ("sv << choice.reason << ')';
+        ctx.sink.host = std::move(choice.sink);
+      } else {
+        BOOST_LOG(info) << "Default audio device to restore after the stream: "sv << ctx.sink.host;
+      }
+    }
 
     fg.disable();
     return 0;
@@ -318,7 +400,12 @@ namespace audio {
     const std::string &sink = ctx.sink.host.empty() ? config::audio.sink : ctx.sink.host;
     if (!sink.empty()) {
       // Best effort, it's allowed to fail
-      ctx.control->set_sink(sink);
+      // apollo-lts: log the outcome; upstream only logged failures, so a wrong target left no trace.
+      if (ctx.control->set_sink(sink) == 0) {
+        BOOST_LOG(info) << "Restored default audio device: "sv << sink;
+      } else {
+        BOOST_LOG(warning) << "Couldn't restore default audio device: "sv << sink;
+      }
     }
   }
 
