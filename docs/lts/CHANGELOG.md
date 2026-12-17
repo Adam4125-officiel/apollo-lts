@@ -5,15 +5,18 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+## v1.1.0-rc.1 (2026-12-17, pre-release, not human-tested)
+
 ### Added
 - Emergency stop hotkey (off by default; web UI → General): Ctrl+Alt+Shift+F12 on the PC's own keyboard ends the
   running session the same way as quitting the app from the client, so physical monitors turned off by a virtual
   display come back. A second press within 5 s turns every monitor on (Extend). Keys sent from a streaming client are
   ignored. Doesn't work on the lock screen or a UAC prompt. See `FEATURE-emergency-hotkey.md`.
+
 ### Fixed
 - After a stream, the default playback device could end up on Steam Streaming Speakers (or another device) instead of
-  the one you had before, typically when the default is a monitor's speakers: changing the display at the start of
-  or end of the stream briefly removes the monitor's audio device and Windows picks another default (likely cause, to
+  the one you had before, typically when the default is a monitor's speakers: changing the display at the start or
+  end of the stream briefly removes the monitor's audio device and Windows picks another default (likely cause, to
   be confirmed on real hardware). Apollo now remembers the default from before it touched the displays, never
   restores Steam Streaming Speakers, puts your device back if Windows falls back to Steam Streaming Speakers within
   a minute after the stream, and logs which device it records and restores.
