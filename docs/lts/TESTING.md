@@ -168,6 +168,22 @@ shows `Emergency hotkey active: Ctrl+Alt+Shift+F12 (physical keyboard only)`. Ke
   nothing (documented limit).
 - [ ] H6. Set the combo to something invalid (e.g. `F12`), restart: the log says `invalid key combination` and the
   hotkey is off. With the option disabled (default), nothing is logged and the combo does nothing.
+## E. Default audio device after a stream (from `v1.1.0-rc.1`)
+
+Setup: "play audio on host" and `audio_sink` as you normally use them. Note your default playback device in Windows
+(Settings → System → Sound) before each case. After each case, the log lines
+`Default audio device to restore after the stream: …` (or `Default audio device now: …; will restore …`) and
+`Restored default audio device: …` name the devices involved.
+
+- [ ] E1. Headphones **off** (monitor speakers are the default). Start a Desktop session, quit it from the client:
+  the default is the monitor speakers again, **not** Steam Streaming Speakers. This was the original bug.
+- [ ] E2. Same with a virtual-display session (physical monitors off during the stream).
+- [ ] E3. Headphones **on** and default: start a session, quit it: the default is the headphones again.
+- [ ] E4. Client with "play audio on host" off (audio only on the client): during the stream the default is Steam
+  Streaming Speakers; after quitting, the previous default is back.
+- [ ] E5. Disconnect instead of quitting (Desktop): same result as E1.
+- [ ] E6. If Steam Streaming Speakers are the default **before** you connect (left over from an older version), after
+  the session the default is your `audio_sink` device (if set) instead.
 
 ## Rollback
 

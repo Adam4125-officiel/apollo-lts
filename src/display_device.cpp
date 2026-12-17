@@ -781,6 +781,7 @@ namespace display_device {
   }
 
   void configure_display(const config::video_t &video_config, const rtsp_stream::launch_session_t &session) {
+    audio::remember_host_sink();  // apollo-lts: before any display change (DECISIONS #39)
     const auto result { parse_configuration(video_config, session) };
     if (const auto *parsed_config { std::get_if<SingleDisplayConfiguration>(&result) }; parsed_config) {
       configure_display(*parsed_config);

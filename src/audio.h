@@ -71,6 +71,10 @@ namespace audio {
 
     bool restore_sink;
     platf::sink_t sink;
+
+    // apollo-lts: the default device when the context started. Differs from sink.host when the device to restore
+    // was taken from before the display change (DECISIONS #39).
+    std::string default_at_start;
   };
 
   using buffer_t = util::buffer_t<std::uint8_t>;
@@ -106,4 +110,12 @@ namespace audio {
    * @examples_end
    */
   bool is_audio_ctx_sink_available(const audio_ctx_t &ctx);
+
+  /**
+   * @brief apollo-lts: record the default playback device before Apollo changes the displays for a session.
+   * @details Call right before a virtual display is created or display settings are applied. The next audio context
+   *          start within a minute uses it as the device to restore (see audio_host_sink.h). Only the first call of a
+   *          launch counts; a virtual sink is never recorded.
+   */
+  void remember_host_sink();
 }  // namespace audio

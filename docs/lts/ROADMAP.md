@@ -16,6 +16,7 @@ Update the status column in every PR that moves a phase forward.
 | 4e. rc.4 | Upgrade keeps a custom install folder; update notification is retried until shown | CI green; owner passes `TESTING.md` A14 and U7 | in progress (custom folder merged; notification PR open) |
 | 5a. v1.0.1 | Upstream fixes without advisory (review 2026-12-12): duplicate-cert re-pairing, abandoned pairing sessions, `from_hex` bound, UDP endpoints | CI green; owner passes `TESTING.md` S1, S2, S5, S6, A4–A6 | `v1.0.1` stable published 2026-12-12 (signature verified); no manual owner test (DECISIONS #37) |
 | 6a. Emergency hotkey | Physical-keyboard hotkey that ends the session (owner-approved extension, DECISIONS #38), for `v1.1.0-rc.1` | CI green; owner passes `TESTING.md` section H | implemented (`feat/emergency-hotkey`), owner test pending |
+| 6b. Audio default restore | Give back the default playback device the user had before a stream (DECISIONS #39), for `v1.1.0-rc.1` | CI green; owner passes `TESTING.md` section E | implemented (`fix/audio-default-restore`), owner test pending |
 | 5. Maintenance | Weekly automated advisory watch and scheduled build; backport as needed | Ongoing | automation in review (`ci/repo-automation`) |
 
 Order of priority: 1 → 1b → 2 → 3. If phase 1 hits a long build fight, tell the owner rather than silently
@@ -24,4 +25,11 @@ expanding scope.
 ## Next (needs owner OK)
 
 - v1.1 candidates: accept connections only from LAN + Tailscale; pairing-request notification; stream resolution cap.
+- Exclude chosen apps (e.g. a voice chat) from the streamed audio. Owner parked it on 2026-12-17. Possible with
+  Windows' process-loopback capture (excludes one process tree), but it replaces the capture path.
+
+## Symptoms with unknown cause
+
+- Stream audio cutting out for a few milliseconds, repeatedly, during a heavy game (owner, 2026-12-16; video fine,
+  Desktop fine). No log yet: look for `Audio capture buffer overflow` and `Reinitializing audio capture`.
 - Keep watching advisories (weekly workflow opens issues) and backport into `v1.0.x` patch releases.
