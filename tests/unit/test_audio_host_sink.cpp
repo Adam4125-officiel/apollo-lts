@@ -53,3 +53,17 @@ TEST(AudioHostSink, NothingBetterKnownKeepsUpstreamBehavior) {
 TEST(AudioHostSink, EmptySnapshotIsIgnored) {
   EXPECT_EQ(choose_host_sink(headset, std::string {}, "", is_steam).sink, headset);
 }
+
+TEST(AudioHostSinkGuard, ReassertsOnlyWhenTheDefaultFellToTheVirtualSink) {
+  // Display restored after the stream, monitor endpoint dropped again, Windows picked Steam: put the monitor back.
+  EXPECT_TRUE(should_reassert_host_sink(steam, monitor, true, is_steam));
+  // The monitor is not back yet: wait.
+  EXPECT_FALSE(should_reassert_host_sink(steam, monitor, false, is_steam));
+  // Already right.
+  EXPECT_FALSE(should_reassert_host_sink(monitor, monitor, true, is_steam));
+  // The user (or Windows) picked another real device: never override it.
+  EXPECT_FALSE(should_reassert_host_sink(headset, monitor, true, is_steam));
+  // Nothing sensible to restore.
+  EXPECT_FALSE(should_reassert_host_sink(steam, "", true, is_steam));
+  EXPECT_FALSE(should_reassert_host_sink(steam, steam, true, is_steam));
+}

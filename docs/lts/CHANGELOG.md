@@ -13,9 +13,10 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 ### Fixed
 - After a stream, the default playback device could end up on Steam Streaming Speakers (or another device) instead of
   the one you had before, typically when the default is a monitor's speakers: changing the display at the start of
-  the stream briefly removes the monitor's audio device, Windows picks another default, and Apollo restored that one.
-  Apollo now remembers the default from before it touched the displays, never restores Steam Streaming Speakers, and
-  logs which device it restores.
+  or end of the stream briefly removes the monitor's audio device and Windows picks another default (likely cause, to
+  be confirmed on real hardware). Apollo now remembers the default from before it touched the displays, never
+  restores Steam Streaming Speakers, puts your device back if Windows falls back to Steam Streaming Speakers within
+  a minute after the stream, and logs which device it records and restores.
 
 ## v1.0.1 (2026-12-12, stable)
 
