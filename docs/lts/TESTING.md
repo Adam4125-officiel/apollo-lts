@@ -173,7 +173,10 @@ shows `Emergency hotkey active: Ctrl+Alt+Shift+F12 (physical keyboard only)`. Ke
 Setup: "play audio on host" and `audio_sink` as you normally use them. Note your default playback device in Windows
 (Settings → System → Sound) before each case. After each case, the log lines
 `Default audio device to restore after the stream: …` (or `Default audio device now: …; will restore …`) and
-`Restored default audio device: …` name the devices involved.
+`Restored default audio device: …` name the devices involved, and
+`Default audio device fell back to the virtual sink after the stream; restored …` shows the post-stream guard acting.
+If a case ends on the wrong device, send the log of that session (before restarting Apollo): these lines show whether
+it went wrong at the start or at the end of the session.
 
 - [ ] E1. Headphones **off** (monitor speakers are the default). Start a Desktop session, quit it from the client:
   the default is the monitor speakers again, **not** Steam Streaming Speakers. This was the original bug.
@@ -184,6 +187,7 @@ Setup: "play audio on host" and `audio_sink` as you normally use them. Note your
 - [ ] E5. Disconnect instead of quitting (Desktop): same result as E1.
 - [ ] E6. If Steam Streaming Speakers are the default **before** you connect (left over from an older version), after
   the session the default is your `audio_sink` device (if set) instead.
+- [ ] E7. Within a minute after a stream, pick another real device yourself in Windows: Apollo leaves it alone.
 
 ## Rollback
 

@@ -4,6 +4,7 @@
  */
 // standard includes
 #include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <optional>
 #include <thread>
@@ -294,6 +295,83 @@ namespace audio {
               sink.null->surround71.ends_with(device));
     }
 
+    // Guard after a stream (should_reassert_host_sink()). One at a time; stopped by a new stream and at exit.
+    class host_sink_guard_t {
+    public:
+      ~host_sink_guard_t() {
+        stop();
+      }
+
+      void stop() {
+        std::lock_guard lock {_control_mutex};
+        stop_unlocked();
+      }
+
+      void start(const std::string &user_sink) {
+        std::lock_guard lock {_control_mutex};
+        stop_unlocked();
+        _cancel = false;
+        _thread = std::thread([this, user_sink]() {
+          run(user_sink);
+        });
+      }
+
+    private:
+      void stop_unlocked() {
+        {
+          std::lock_guard lock {_wait_mutex};
+          _cancel = true;
+        }
+        _cv.notify_all();
+        if (_thread.joinable()) {
+          _thread.join();
+        }
+      }
+
+      /// Sleeps up to `duration`; returns false if cancelled.
+      bool wait(std::chrono::milliseconds duration) {
+        std::unique_lock lock {_wait_mutex};
+        return !_cv.wait_for(lock, duration, [this] {
+          return _cancel;
+        });
+      }
+
+      void run(const std::string &user_sink) {
+        auto control = platf::audio_control();
+        if (!control) {
+          return;
+        }
+        for (int i = 0; i < host_sink_guard_seconds; ++i) {
+          if (!wait(1s)) {
+            return;
+          }
+          const auto sink = control->sink_info();
+          if (!sink) {
+            continue;
+          }
+          const auto is_virtual = [&sink](const std::string &device) {
+            return is_virtual_sink(*sink, device);
+          };
+          if (!should_reassert_host_sink(sink->host, user_sink, control->is_sink_available(user_sink), is_virtual)) {
+            continue;
+          }
+          if (control->set_sink(user_sink) == 0) {
+            BOOST_LOG(info) << "Default audio device fell back to the virtual sink after the stream; restored "sv << user_sink;
+          } else {
+            BOOST_LOG(warning) << "Default audio device fell back to the virtual sink after the stream; couldn't restore "sv << user_sink;
+          }
+        }
+      }
+
+      std::mutex _control_mutex;  ///< serializes start/stop
+      std::mutex _wait_mutex;
+      std::condition_variable _cv;
+      bool _cancel = false;
+      std::thread _thread;
+    };
+
+    host_sink_guard_t host_sink_guard;
+
     /// Returns the recorded device if it is recent, and forgets it either way.
     std::optional<std::string> take_host_sink_snapshot() {
       std::lock_guard lock {host_sink_snapshot_mutex};
@@ -346,6 +424,8 @@ namespace audio {
   }
 
   int start_audio_control(audio_ctx_t &ctx) {
+    host_sink_guard.stop();  // apollo-lts: a new stream owns the default device now
+
     auto fg = util::fail_guard([]() {
       BOOST_LOG(warning) << "There will be no audio"sv;
     });
@@ -391,13 +471,20 @@ namespace audio {
   }
 
   void stop_audio_control(audio_ctx_t &ctx) {
+    // Change back to the host sink, unless there was none
+    const std::string &sink = ctx.sink.host.empty() ? config::audio.sink : ctx.sink.host;
+
+    // apollo-lts: the display is usually restored after this point and can knock the default over to the virtual
+    // sink again; watch for that for a while (DECISIONS #39).
+    if (ctx.control && !sink.empty() && !is_virtual_sink(ctx.sink, sink)) {
+      host_sink_guard.start(sink);
+    }
+
     // restore audio-sink if applicable
     if (!ctx.restore_sink) {
       return;
     }
 
-    // Change back to the host sink, unless there was none
-    const std::string &sink = ctx.sink.host.empty() ? config::audio.sink : ctx.sink.host;
     if (!sink.empty()) {
       // Best effort, it's allowed to fail
       // apollo-lts: log the outcome; upstream only logged failures, so a wrong target left no trace.

@@ -30,4 +30,14 @@ namespace audio {
     // Upstream behavior: nothing better is known.
     return {current_default, "the current default is the virtual sink and nothing else is known"sv};
   }
+
+  bool should_reassert_host_sink(
+    const std::string &current_default,
+    const std::string &user_sink,
+    bool user_sink_available,
+    const std::function<bool(const std::string &)> &is_virtual
+  ) {
+    return user_sink_available && !user_sink.empty() && !is_virtual(user_sink) && current_default != user_sink &&
+           is_virtual(current_default);
+  }
 }  // namespace audio

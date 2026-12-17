@@ -32,4 +32,21 @@ namespace audio {
     const std::string &configured_sink,
     const std::function<bool(const std::string &)> &is_virtual
   );
+
+  /// How long after a stream the default is watched (see should_reassert_host_sink()).
+  constexpr int host_sink_guard_seconds = 60;
+
+  /**
+   * @brief During the guard window after a stream: should the user's device be made the default again?
+   * @details Only when the default became the virtual sink. Restoring the display after the stream (mode, refresh
+   *          rate, virtual display removal) can remove the monitor's audio endpoint again, after the restore already
+   *          ran, and Windows falls back to the virtual sink. Nobody picks the virtual sink on purpose, so this never
+   *          overrides a choice the user made.
+   */
+  bool should_reassert_host_sink(
+    const std::string &current_default,
+    const std::string &user_sink,
+    bool user_sink_available,
+    const std::function<bool(const std::string &)> &is_virtual
+  );
 }  // namespace audio
