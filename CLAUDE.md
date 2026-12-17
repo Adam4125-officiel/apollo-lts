@@ -37,9 +37,10 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 - **Auto-update makes every stable release reach every installed host within ~a day, unattended.** Treat each stable tag
   like a deployment to machines nobody watches.
 - The owner's test host runs the **`rc` update channel** (gets RCs first); regular installs run **`stable`**.
-- **`v1.1.0-rc.1` tagged 2026-12-17** (owner asked for it): emergency stop hotkey (PR #24, DECISIONS #38, TESTING.md H)
-  and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E; cause still "likely" until the
-  owner's rc log confirms it). Owner test pending.
+- **`v1.1.0` stable shipped 2026-12-17** (same code as `v1.1.0-rc.1`): emergency stop hotkey (PR #24, DECISIONS #38,
+  TESTING.md H) and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E). The owner tested the
+  rc on real hardware and reported both working. The fix is confirmed; its exact cause (start vs end of session) was
+  not confirmed from a log, since both are covered.
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.
@@ -123,7 +124,7 @@ Scrub logs before quoting them in issues/PRs. Test docs describe hardware generi
 ## Release process
 
 - **Versions:** `vX.Y.Z-rc.N` = pre-release (CI green, not human-tested) → `vX.Y.Z` = stable (owner-tested end to end).
-  Patch = security/bug fixes, minor = features. Next line: `v1.0.1-rc.1` / `v1.1.0-rc.1`.
+  Patch = security/bug fixes, minor = features. Next line: `v1.1.1-rc.1` / `v1.2.0-rc.1`.
 - **RC tags** may be created by Claude once the owner has asked for that release. **Stable tags require the owner's
   explicit OK after their test.** Tag right after merging: the tag build runs the full build and tests before sign
   and publish, so there's no need to wait for the `master` run. Tag builds deliberately use **no cache**.

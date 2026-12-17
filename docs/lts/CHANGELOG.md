@@ -5,6 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+## v1.1.0 (2026-12-17, stable)
+
+Same code as `v1.1.0-rc.1`. Tested by the owner on real hardware: emergency stop hotkey (`TESTING.md` H) and the
+default audio device restore (`TESTING.md` E), both reported working.
+
 ## v1.1.0-rc.1 (2026-12-17, pre-release, not human-tested)
 
 ### Added
