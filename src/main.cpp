@@ -12,6 +12,7 @@
 #include "confighttp.h"
 #include "display_device.h"
 #include "display_overrides.h"  // apollo-lts
+#include "emergency_hotkey/hotkey.h"  // apollo-lts
 #include "entry_handler.h"
 #include "globals.h"
 #include "httpcommon.h"
@@ -464,12 +465,14 @@ int main(int argc, char *argv[]) {
   }
 
   updater::start();  // apollo-lts: auto-update (docs/lts/FEATURE-auto-update.md)
+  emergency_hotkey::start();  // apollo-lts: docs/lts/FEATURE-emergency-hotkey.md
 
   mainThreadLoop(shutdown_event);
 
   // Wait for shutdown, this is not necessary when we're using the main event loop
   shutdown_event->view();
 
+  emergency_hotkey::stop();  // apollo-lts
   updater::stop();  // apollo-lts
 
   httpThread.join();

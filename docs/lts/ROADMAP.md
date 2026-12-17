@@ -15,6 +15,7 @@ Update the status column in every PR that moves a phase forward.
 | 4d. rc.3 | Editable built-in "Virtual Display" entry | CI green; owner passes `TESTING.md` D9 | in progress (PR open) |
 | 4e. rc.4 | Upgrade keeps a custom install folder; update notification is retried until shown | CI green; owner passes `TESTING.md` A14 and U7 | in progress (custom folder merged; notification PR open) |
 | 5a. v1.0.1 | Upstream fixes without advisory (review 2026-12-12): duplicate-cert re-pairing, abandoned pairing sessions, `from_hex` bound, UDP endpoints | CI green; owner passes `TESTING.md` S1, S2, S5, S6, A4–A6 | `v1.0.1` stable published 2026-12-12 (signature verified); no manual owner test (DECISIONS #37) |
+| 6a. Emergency hotkey | Physical-keyboard hotkey that ends the session (owner-approved extension, DECISIONS #38), for `v1.1.0-rc.1` | CI green; owner passes `TESTING.md` section H | implemented (`feat/emergency-hotkey`), owner test pending |
 | 5. Maintenance | Weekly automated advisory watch and scheduled build; backport as needed | Ongoing | automation in review (`ci/repo-automation`) |
 
 Order of priority: 1 → 1b → 2 → 3. If phase 1 hits a long build fight, tell the owner rather than silently

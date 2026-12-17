@@ -16,7 +16,8 @@ It exists for exactly two reasons:
 2. **One feature:** per-app display device overrides (see `docs/lts/FEATURE-per-app-display.md`).
 
 Owner-approved extension (DECISIONS #20): **silent auto-update** so security fixes reach hosts nobody looks at
-(see `docs/lts/FEATURE-auto-update.md`).
+(see `docs/lts/FEATURE-auto-update.md`). Also owner-approved (DECISIONS #38): an **emergency stop hotkey**, off by
+default (see `docs/lts/FEATURE-emergency-hotkey.md`).
 
 It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 
@@ -36,6 +37,8 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 - **Auto-update makes every stable release reach every installed host within ~a day, unattended.** Treat each stable tag
   like a deployment to machines nobody watches.
 - The owner's test host runs the **`rc` update channel** (gets RCs first); regular installs run **`stable`**.
+- **In progress for `v1.1.0-rc.1`:** emergency stop hotkey (`feat/emergency-hotkey`, TESTING.md H) and a fix for the
+  default audio device not being restored after a stream (cause still being investigated from the owner's log).
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.

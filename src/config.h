@@ -292,6 +292,10 @@ namespace config {
     // apollo-lts: auto-update (docs/lts/FEATURE-auto-update.md)
     std::string auto_update = "enabled";  ///< enabled | notify | disabled
     std::string update_channel = "stable";  ///< stable | rc
+
+    // apollo-lts: emergency stop hotkey (docs/lts/FEATURE-emergency-hotkey.md)
+    bool emergency_hotkey = false;
+    std::string emergency_hotkey_keys = "Ctrl+Alt+Shift+F12";
   };
 
   extern video_t video;
