@@ -33,7 +33,7 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
   next pass: 2026-12-12 / Sunshine `aa1510907`.
 - Shipped on top of the original two goals: per-app display overrides (incl. per-app revert-on-disconnect), an editable
   and hideable built-in Virtual Display entry, signed silent auto-update with rollback and "check now", installer
-  upgrade safety (config backup, keeps the install folder), the monitor list for clients (DECISIONS #40), French UI strings, apollo-lts links/publisher, weekly
+  upgrade safety (config backup, keeps the install folder), French UI strings, apollo-lts links/publisher, weekly
   advisory watcher and scheduled build, ccache CI.
 - **Auto-update makes every stable release reach every installed host within ~a day, unattended.** Treat each stable tag
   like a deployment to machines nobody watches.
@@ -52,7 +52,8 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 
 - **Do not merge Sunshine wholesale.** No `git merge sunshine/master`, no large syncs. Apollo has diverged too far
   (own web UI, auth, virtual display, per-client permissions) and a full merge is explicitly out of scope.
-- **Allowed changes:** (a) security backports, (b) the shipped features listed above and fixes to them,
+- **Allowed changes:** (a) security backports, (b) the shipped features listed above, the monitor list for clients (owner-approved, DECISIONS #40),
+  and fixes to them,
   (c) build/CI/packaging, (d) fixes for bugs found in testing, (e) docs.
 - **Anything else** (new features, refactors, dependency bumps, UI changes, cleanups) needs the owner's explicit OK
   first. When in doubt, ask; don't expand scope.
