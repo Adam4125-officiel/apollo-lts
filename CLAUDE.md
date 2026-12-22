@@ -17,7 +17,8 @@ It exists for exactly two reasons:
 
 Owner-approved extension (DECISIONS #20): **silent auto-update** so security fixes reach hosts nobody looks at
 (see `docs/lts/FEATURE-auto-update.md`). Also owner-approved (DECISIONS #38): an **emergency stop hotkey**, off by
-default (see `docs/lts/FEATURE-emergency-hotkey.md`).
+default (see `docs/lts/FEATURE-emergency-hotkey.md`), and a **monitor list** that lets clients pick which monitor is
+streamed (DECISIONS #40, see `docs/lts/FEATURE-display-list.md`).
 
 It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 
@@ -41,6 +42,9 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
   TESTING.md H) and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E). The owner tested the
   rc on real hardware and reported both working. The fix is confirmed; its exact cause (start vs end of session) was
   not confirmed from a log, since both are covered.
+- **`v1.2.0-rc.1`** (2026-12-23, PR #27): monitor list for clients (`TESTING.md` M) and a web UI link to
+  Moonlight Desktop LTS. Owner test pending; nothing tested on
+  real hardware yet.
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.
@@ -49,7 +53,8 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 
 - **Do not merge Sunshine wholesale.** No `git merge sunshine/master`, no large syncs. Apollo has diverged too far
   (own web UI, auth, virtual display, per-client permissions) and a full merge is explicitly out of scope.
-- **Allowed changes:** (a) security backports, (b) the shipped features listed above and fixes to them,
+- **Allowed changes:** (a) security backports, (b) the shipped features listed above, the monitor list for clients (owner-approved, DECISIONS #40),
+  and fixes to them,
   (c) build/CI/packaging, (d) fixes for bugs found in testing, (e) docs.
 - **Anything else** (new features, refactors, dependency bumps, UI changes, cleanups) needs the owner's explicit OK
   first. When in doubt, ask; don't expand scope.

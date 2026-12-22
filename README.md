@@ -3,9 +3,10 @@
 **An unofficial, narrowly scoped maintenance fork of [Apollo](https://github.com/ClassicOldSong/Apollo).**
 
 Apollo is a Sunshine fork with a built-in virtual display and per-client controls, used with the
-[Artemis](https://github.com/ClassicOldSong/moonlight-android) and Moonlight clients. Its last stable release
-(v0.4.6) was published in July 2025, and several Sunshine security fixes published since then have not reached an
-Apollo release.
+[Artemis](https://github.com/ClassicOldSong/moonlight-android) and Moonlight clients. For Windows PCs there is also
+[Moonlight Desktop LTS](https://github.com/Adam4125-officiel/moonlight-desktop-lts/releases) (unofficial, by this fork's
+owner). Apollo's last stable release (v0.4.6) was published in July 2025, and several Sunshine security fixes published
+since then have not reached an Apollo release.
 
 `apollo-lts` does two things on top of Apollo's latest source:
 
@@ -24,6 +25,9 @@ itself when nobody is streaming or using the PC, and rolls back if the new versi
 Also owner-approved: an **emergency stop hotkey** (off by default). Pressing Ctrl+Alt+Shift+F12 on the PC's own
 keyboard ends the running session, the same as quitting the app from the client, so the physical screens come back.
 See [docs/lts/FEATURE-emergency-hotkey.md](docs/lts/FEATURE-emergency-hotkey.md).
+
+Also owner-approved: clients can **list the host's monitors** by name and switch the stream to one of them. See
+[docs/lts/FEATURE-display-list.md](docs/lts/FEATURE-display-list.md).
 
 Nothing else. It does **not** track all of Sunshine and does not add unrelated features.
 
@@ -54,8 +58,8 @@ See [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md) for the current phase and
 
 - Before touching anything, it stops `ApolloService` and copies `config\` to `config-backup-<yyyyMMdd-HHmmss>\` in the
   install folder (readable by Administrators and SYSTEM only, since it contains your credentials). If the backup
-  fails, the installer aborts, restarts the service and changes nothing. The installer never deletes these backups;
-  remove old ones yourself when you no longer need them.
+  fails, the installer aborts, restarts the service and changes nothing. After a successful backup it keeps the newest
+  5 of these folders and deletes older ones.
 - It then runs the previous version's uninstaller **silently**. In silent mode all of its questions are answered
   "No", so `config\` (settings, apps, pairings, credentials), the SudoVDA driver and Virtual Gamepad are kept. The
   uninstaller only removes the program files it installed.
@@ -63,8 +67,9 @@ See [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md) for the current phase and
 - Our own uninstaller never deletes the install folder when run silently. Run interactively, it asks first (default
   "No").
 
-The web UI home page checks this repo's releases (stable, plus pre-releases if "notify pre-releases" is on) and only
-shows a download link. Nothing is installed automatically.
+**Updates** install themselves by default: the service installs signed releases from this repo when nobody is streaming
+or using the PC. Set `auto_update = notify` or `disabled` to opt out; pre-releases are installed only with
+`update_channel = rc`. The web UI home page also shows new releases with a download link.
 
 **Rollback:** reinstall the official Apollo installer (v0.4.6) and restore your config backup if needed.
 

@@ -23,7 +23,7 @@ plus a secondary), SudoVDA virtual display driver, Apollo 0.4.6 previously insta
 - [ ] A6. Desktop stream: video, audio, mouse/keyboard, gamepad work.
 - [ ] A7. A game launches and streams; quitting from the client ends the session cleanly.
 - [ ] A8. Built-in "Virtual Display" entry still works (virtual display created at client resolution, removed after).
-- [ ] A9. Clipboard sync and server commands still work from Artemis (if used).
+- [ ] A9. Clipboard sync and server commands still work from Artemis or Moonlight Desktop LTS (if used).
 - [ ] A11. Upgrade from Apollo 0.4.6: no uninstall prompts appear. Afterwards config, apps, pairings and credentials
   are intact (A3/A4), `C:\Program Files\Apollo\config-backup-<timestamp>\` exists with a full copy of `config\`
   (including `credentials\`), and it is not readable by a standard user. SudoVDA and Virtual Gamepad are still
@@ -188,6 +188,30 @@ it went wrong at the start or at the end of the session.
 - [ ] E6. If Steam Streaming Speakers are the default **before** you connect (left over from an older version), after
   the session the default is your `audio_sink` device (if set) instead.
 - [ ] E7. Within a minute after a stream, pick another real device yourself in Windows: Apollo leaves it alone.
+
+## M. Monitor list and switch (API for clients)
+
+Needs a client that supports `/actions/displays` (see `FEATURE-display-list.md`), a client with keyboard permission and
+two or more monitors.
+
+- [ ] M1. Desktop session: the client lists every monitor that is on, with the names shown in Windows Settings
+  (System → Display → Advanced display), left to right, and marks the streamed one.
+- [ ] M2. Switch to each monitor and back: the picture follows within a few seconds, the mark moves, and touch or absolute
+  mouse lands in the right place. Repeat with monitors of different resolution, and with HDR on for only one.
+- [ ] M3. Turn a monitor off in Windows while the client menu is open, then pick it: error, the stream continues.
+- [ ] M4. Ctrl+Alt+Shift+F1, F2, F12 still work as before, also after a switch from the menu.
+- [ ] M5. Virtual-display session with physical monitors on: "Virtual display" is listed; switch to a physical monitor and
+  back, then quit: the virtual display is gone and the monitors are as before. With `ensure_only_display`: it is the only
+  entry, and D3 still passes.
+- [ ] M6. Remove the keyboard permission of the client: list and switch are refused. Give it back: they work.
+- [ ] M7. Switch, disconnect, reconnect (same monitor), then quit and start again (default monitor).
+- [ ] M8. Two clients: a switch moves both.
+- [ ] M9. If a monitor is plugged into another graphics card (e.g. the motherboard): switch to it and note whether the
+  stream survives; if not, that quitting the app from the client recovers.
+- [ ] M10. Cursor option on, mouse in relative mode: after a switch the cursor is in the middle of the new monitor. Try a
+  monitor left of or above the primary, one with a different scaling (e.g. 150%) and a rotated one. With the cursor
+  already on the target it doesn't move. Option off, no mouse permission, or Ctrl+Alt+Shift+Fn: it stays.
+- [ ] M11. A client that doesn't know the feature still connects and streams.
 
 ## Rollback
 

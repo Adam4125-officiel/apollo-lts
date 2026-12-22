@@ -46,4 +46,7 @@ namespace input {
    * @return The major and minor axis pair.
    */
   std::pair<float, float> scale_client_contact_area(const std::pair<float, float> &val, uint16_t rotation, const std::pair<float, float> &scalar);
+
+  // apollo-lts: put the cursor in the middle of the captured monitor, unless it is already on it (display_switch.h)
+  void center_cursor(const touch_port_t &touch_port);
 }  // namespace input
