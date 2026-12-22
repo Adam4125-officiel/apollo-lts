@@ -3,9 +3,10 @@
 **An unofficial, narrowly scoped maintenance fork of [Apollo](https://github.com/ClassicOldSong/Apollo).**
 
 Apollo is a Sunshine fork with a built-in virtual display and per-client controls, used with the
-[Artemis](https://github.com/ClassicOldSong/moonlight-android) and Moonlight clients. Its last stable release
-(v0.4.6) was published in July 2025, and several Sunshine security fixes published since then have not reached an
-Apollo release.
+[Artemis](https://github.com/ClassicOldSong/moonlight-android) and Moonlight clients. For Windows PCs there is also
+[Moonlight Desktop LTS](https://github.com/Adam4125-officiel/moonlight-desktop-lts/releases) (unofficial, by this fork's
+owner). Apollo's last stable release (v0.4.6) was published in July 2025, and several Sunshine security fixes published
+since then have not reached an Apollo release.
 
 `apollo-lts` does two things on top of Apollo's latest source:
 
@@ -24,6 +25,9 @@ itself when nobody is streaming or using the PC, and rolls back if the new versi
 Also owner-approved: an **emergency stop hotkey** (off by default). Pressing Ctrl+Alt+Shift+F12 on the PC's own
 keyboard ends the running session, the same as quitting the app from the client, so the physical screens come back.
 See [docs/lts/FEATURE-emergency-hotkey.md](docs/lts/FEATURE-emergency-hotkey.md).
+
+Also owner-approved: clients can **list the host's monitors** by name and switch the stream to one of them. See
+[docs/lts/FEATURE-display-list.md](docs/lts/FEATURE-display-list.md).
 
 Nothing else. It does **not** track all of Sunshine and does not add unrelated features.
 

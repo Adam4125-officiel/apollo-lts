@@ -89,6 +89,9 @@
     "working_dir": "Démarrer dans",
     "working_dir_desc": "Le répertoire de démarrage qui doit être passé au processus. Par exemple, certaines applications utilisent le répertoire de démarrage \n pour rechercher des fichiers de configuration. Si non défini, Apollo utilisera par défaut le répertoire parent de la commande"
   },
+  "client_card": {
+    "moonlight_desktop_lts_desc": "Moonlight Desktop LTS est recommandé pour les PC Windows avec Apollo LTS. C'est une version non officielle de Moonlight."
+  },
   "config": {
     "adapter_name": "Nom de l'adaptateur",
     "adapter_name_desc_linux_1": "Spécifiez manuellement un GPU à utiliser pour la capture.",
@@ -453,7 +456,8 @@
     "unknown_address": "Adresse inconnue",
     "unknown_device": "Appareil inconnu",
     "send": "Envoyer",
-    "warning_msg": "Assurez-vous que vous avez accès au client avec lequel vous appariez. Ce logiciel peut donner un contrôle total à votre ordinateur, alors soyez prudent !"
+    "warning_msg": "Assurez-vous que vous avez accès au client avec lequel vous appariez. Ce logiciel peut donner un contrôle total à votre ordinateur, alors soyez prudent !",
+    "otp_msg": "L'appairage par OTP n'est disponible qu'avec les dernières versions des clients Artemis et avec Moonlight Desktop LTS 1.0.0-rc.2 ou plus récent. Pour les autres clients, utilisez l'ancienne méthode d'appairage."
   },
   "resource_card": {
     "apollo_lts_github": "apollo-lts sur GitHub",

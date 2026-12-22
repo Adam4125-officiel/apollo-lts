@@ -17,7 +17,8 @@ It exists for exactly two reasons:
 
 Owner-approved extension (DECISIONS #20): **silent auto-update** so security fixes reach hosts nobody looks at
 (see `docs/lts/FEATURE-auto-update.md`). Also owner-approved (DECISIONS #38): an **emergency stop hotkey**, off by
-default (see `docs/lts/FEATURE-emergency-hotkey.md`).
+default (see `docs/lts/FEATURE-emergency-hotkey.md`), and a **monitor list** that lets clients pick which monitor is
+streamed (DECISIONS #40, see `docs/lts/FEATURE-display-list.md`).
 
 It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
 
@@ -32,7 +33,7 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
   next pass: 2026-12-12 / Sunshine `aa1510907`.
 - Shipped on top of the original two goals: per-app display overrides (incl. per-app revert-on-disconnect), an editable
   and hideable built-in Virtual Display entry, signed silent auto-update with rollback and "check now", installer
-  upgrade safety (config backup, keeps the install folder), French UI strings, apollo-lts links/publisher, weekly
+  upgrade safety (config backup, keeps the install folder), the monitor list for clients (DECISIONS #40), French UI strings, apollo-lts links/publisher, weekly
   advisory watcher and scheduled build, ccache CI.
 - **Auto-update makes every stable release reach every installed host within ~a day, unattended.** Treat each stable tag
   like a deployment to machines nobody watches.
@@ -41,6 +42,8 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
   TESTING.md H) and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E). The owner tested the
   rc on real hardware and reported both working. The fix is confirmed; its exact cause (start vs end of session) was
   not confirmed from a log, since both are covered.
+- **`v1.2.0-rc.1` prepared, not tagged** (PR #27): monitor list for clients (`TESTING.md` M) and a web UI link to
+  Moonlight Desktop LTS. Nothing tested on real hardware yet.
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.

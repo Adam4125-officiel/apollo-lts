@@ -151,7 +151,7 @@ virtual display app (shown next to its own built-in entry). It loses nothing, bu
 
 ## Interactions
 
-- **Client-requested virtual display** (Artemis option, or per-client "always use virtual display") on an app with
+- **Client-requested virtual display** (Artemis or Moonlight Desktop LTS option, or per-client "always use virtual display") on an app with
   overrides: the overrides still apply. Example: Desktop with `configuration-option: disabled` plus a client asking
   for a virtual display gives a virtual display with the physical monitors left on.
 - **Headless mode** (`config::video.headless_mode`): unchanged; overrides apply on top.
