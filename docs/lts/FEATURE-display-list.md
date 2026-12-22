@@ -78,7 +78,7 @@ Only monitors that are turned on in Windows are listed. The list may be empty if
 Percent-encode the id (`{` = `%7B`, `}` = `%7D`). No body.
 
 `202` `{"id": "<id>"}`: the capture was told to switch. It is not done yet: `capturing` in the list says which
-monitor is really streamed. Normally the switch takes about a second; the picture freezes meanwhile, as with the
+monitor is really streamed. The picture freezes for a moment during the switch (duration not measured), as with the
 shortcut. If the monitor disappears or can't be captured, the stream stays on (or returns to) the previous one.
 Requests aren't queued: the latest one (shortcut or API) wins.
 
