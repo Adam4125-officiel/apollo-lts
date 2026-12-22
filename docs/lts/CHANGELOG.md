@@ -5,6 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+### Added
+- Host API for clients: list the host's monitors by name and switch the running stream to one of them
+  (`/actions/displays`). Needs the keyboard input permission, like the existing Ctrl+Alt+Shift+F1..F13 shortcut, which
+  is unchanged. Nothing changes for clients that don't use it. See `FEATURE-display-list.md`.
+
 ## v1.1.0 (2026-12-17, stable)
 
 Same code as `v1.1.0-rc.1`. Tested by the owner on real hardware: emergency stop hotkey (`TESTING.md` H) and the

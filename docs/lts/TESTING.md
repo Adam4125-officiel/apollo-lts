@@ -189,6 +189,27 @@ it went wrong at the start or at the end of the session.
   the session the default is your `audio_sink` device (if set) instead.
 - [ ] E7. Within a minute after a stream, pick another real device yourself in Windows: Apollo leaves it alone.
 
+## M. Monitor list and switch (API for clients)
+
+Needs a client that supports `/actions/displays` (see `FEATURE-display-list.md`), a client with keyboard permission and
+two or more monitors.
+
+- [ ] M1. Desktop session: the client lists every monitor that is on, with the names shown in Windows Settings
+  (System → Display → Advanced display), left to right, and marks the streamed one.
+- [ ] M2. Switch to each monitor and back: the picture follows within a few seconds, the mark moves, and touch or absolute
+  mouse lands in the right place. Repeat with monitors of different resolution, and with HDR on for only one.
+- [ ] M3. Turn a monitor off in Windows while the client menu is open, then pick it: error, the stream continues.
+- [ ] M4. Ctrl+Alt+Shift+F1, F2, F12 still work as before, also after a switch from the menu.
+- [ ] M5. Virtual-display session with physical monitors on: "Virtual display" is listed; switch to a physical monitor and
+  back, then quit: the virtual display is gone and the monitors are as before. With `ensure_only_display`: it is the only
+  entry, and D3 still passes.
+- [ ] M6. Remove the keyboard permission of the client: list and switch are refused. Give it back: they work.
+- [ ] M7. Switch, disconnect, reconnect (same monitor), then quit and start again (default monitor).
+- [ ] M8. Two clients: a switch moves both.
+- [ ] M9. If a monitor is plugged into another graphics card (e.g. the motherboard): switch to it and note whether the
+  stream survives; if not, that quitting the app from the client recovers.
+- [ ] M10. A client that doesn't know the feature still connects and streams.
+
 ## Rollback
 
 1. Run the official Apollo 0.4.6 installer.
