@@ -495,7 +495,7 @@
     "otp_expired": "UTGÅNGEN",
     "otp_expired_msg": "OTP har gått ut. Vänligen begär en ny.",
     "otp_success": "PIN-begäran lyckades, PIN-koden är tillgänglig inom 3 minuter.",
-    "otp_msg": "OTP-parkoppling är endast tillgänglig för de senaste Artemis-klienterna. Använd äldre parkopplingsmetod för andra klienter.",
+    "otp_msg": "OTP-parkoppling är endast tillgänglig för de senaste Artemis-klienterna och Moonlight Desktop LTS 1.0.0-rc.2 eller senare. Använd äldre parkopplingsmetod för andra klienter.",
     "otp_pair_now": "PIN genererades framgångsrikt, vill du parkoppla nu?",
     "device_management": "Enhetshantering",
     "device_management_desc": "Hantera dina parkopplade enheter och deras behörigheter.",

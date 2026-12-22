@@ -58,8 +58,8 @@ See [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md) for the current phase and
 
 - Before touching anything, it stops `ApolloService` and copies `config\` to `config-backup-<yyyyMMdd-HHmmss>\` in the
   install folder (readable by Administrators and SYSTEM only, since it contains your credentials). If the backup
-  fails, the installer aborts, restarts the service and changes nothing. The installer never deletes these backups;
-  remove old ones yourself when you no longer need them.
+  fails, the installer aborts, restarts the service and changes nothing. After a successful backup it keeps the newest
+  5 of these folders and deletes older ones.
 - It then runs the previous version's uninstaller **silently**. In silent mode all of its questions are answered
   "No", so `config\` (settings, apps, pairings, credentials), the SudoVDA driver and Virtual Gamepad are kept. The
   uninstaller only removes the program files it installed.
@@ -67,8 +67,9 @@ See [docs/lts/ROADMAP.md](docs/lts/ROADMAP.md) for the current phase and
 - Our own uninstaller never deletes the install folder when run silently. Run interactively, it asks first (default
   "No").
 
-The web UI home page checks this repo's releases (stable, plus pre-releases if "notify pre-releases" is on) and only
-shows a download link. Nothing is installed automatically.
+**Updates** install themselves by default: the service installs signed releases from this repo when nobody is streaming
+or using the PC. Set `auto_update = notify` or `disabled` to opt out; pre-releases are installed only with
+`update_channel = rc`. The web UI home page also shows new releases with a download link.
 
 **Rollback:** reinstall the official Apollo installer (v0.4.6) and restore your config backup if needed.
 

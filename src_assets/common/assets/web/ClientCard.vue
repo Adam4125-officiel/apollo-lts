@@ -40,13 +40,8 @@
             icon: 'fa-brands fa-apple',
             name: 'Coming soon...',
             link: ''
-        },
-        {
-            platform: 'Desktop',
-            icon: 'fa-solid fa-desktop',
-            name: 'Coming soon...',
-            link: ''
         }
+        // apollo-lts: upstream's "Desktop: Coming soon..." entry is replaced by the Windows client above
     ]
 
     const shouldOpen = (e, link) => {

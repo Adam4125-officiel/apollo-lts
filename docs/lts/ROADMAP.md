@@ -17,7 +17,7 @@ Update the status column in every PR that moves a phase forward.
 | 5a. v1.0.1 | Upstream fixes without advisory (review 2026-12-12): duplicate-cert re-pairing, abandoned pairing sessions, `from_hex` bound, UDP endpoints | CI green; owner passes `TESTING.md` S1, S2, S5, S6, A4–A6 | `v1.0.1` stable published 2026-12-12 (signature verified); no manual owner test (DECISIONS #37) |
 | 6a. Emergency hotkey | Physical-keyboard hotkey that ends the session (owner-approved extension, DECISIONS #38), for `v1.1.0-rc.1` | CI green; owner passes `TESTING.md` section H | `v1.1.0` stable published 2026-12-17; owner passed H |
 | 6b. Audio default restore | Give back the default playback device the user had before a stream (DECISIONS #39), for `v1.1.0-rc.1` | CI green; owner passes `TESTING.md` section E | `v1.1.0` stable published 2026-12-17; owner passed E |
-| 6c. Monitor list | Clients list the monitors and switch the stream to one (owner-approved extension, DECISIONS #40), with a web UI link to Moonlight Desktop LTS, for `v1.2.0-rc.1` | CI green; owner passes `TESTING.md` section M | implemented (PR #27), not tagged, owner test pending |
+| 6c. Monitor list | Clients list the monitors and switch the stream to one (owner-approved extension, DECISIONS #40), with a web UI link to Moonlight Desktop LTS, for `v1.2.0-rc.1` | CI green; owner passes `TESTING.md` section M | in `v1.2.0-rc.1` (PR #27), owner test pending |
 | 5. Maintenance | Weekly automated advisory watch and scheduled build; backport as needed | Ongoing | automation in review (`ci/repo-automation`) |
 
 Order of priority: 1 → 1b → 2 → 3. If phase 1 hits a long build fight, tell the owner rather than silently

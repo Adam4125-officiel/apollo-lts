@@ -5,14 +5,15 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
-## v1.2.0-rc.1 (2026-12-22, pre-release, not human-tested)
+## v1.2.0-rc.1 (2026-12-23, pre-release, not human-tested)
 
 ### Added
 - Host API for clients: list the host's monitors by name and switch the running stream to one of them
   (`/actions/displays`), optionally moving the mouse cursor there. Needs the keyboard input permission, like the existing Ctrl+Alt+Shift+F1..F13 shortcut, which
   is unchanged. Nothing changes for clients that don't use it. See `FEATURE-display-list.md`.
 - Web UI: a link to [Moonlight Desktop LTS](https://github.com/Adam4125-officiel/moonlight-desktop-lts/releases), an
-  unofficial Windows client, and the one-time PIN text now names it next to Artemis (English and French).
+  unofficial Windows client, and the one-time PIN text now names it next to Artemis (English, French,
+  Portuguese (Brazil), Swedish and Chinese). The "Desktop: Coming soon..." entry is gone.
 
 ## v1.1.0 (2026-12-17, stable)
 

@@ -495,7 +495,7 @@
     "otp_expired": "EXPIRADO",
     "otp_expired_msg": "OTP expirado. Por favor, solicite um novo.",
     "otp_success": "Solicitação de PIN bem sucedido, o PIN estará disponível em até 3 minutos.",
-    "otp_msg": "Pareamento por OTP só está disponível para os clientes Artemis mais recentes. Por favor, use o método de pareamento legado para outros clientes.",
+    "otp_msg": "Pareamento por OTP só está disponível para os clientes Artemis mais recentes e o Moonlight Desktop LTS 1.0.0-rc.2 ou posterior. Por favor, use o método de pareamento legado para outros clientes.",
     "otp_pair_now": "PIN gerado com sucesso, você quer parear agora?",
     "device_management": "Gerenciamento de Dispositivos",
     "device_management_desc": "Gerencie os seus dispositivos pareados e suas permissões.",
