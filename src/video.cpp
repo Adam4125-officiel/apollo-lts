@@ -23,6 +23,7 @@ extern "C" {
 #include "cbs.h"
 #include "config.h"
 #include "display_device.h"
+#include "display_switch.h"  // apollo-lts
 #include "globals.h"
 #include "input.h"
 #include "logging.h"
@@ -1192,6 +1193,11 @@ namespace video {
     }
 
     display_wp = disp;
+    // apollo-lts: tell clients which display is captured
+    auto capturing_guard = util::fail_guard([]() {
+      display_switch::set_capturing({});
+    });
+    display_switch::set_capturing(proc::proc.display_name);
 
     constexpr auto capture_buffer_size = 12;
     std::list<std::shared_ptr<platf::img_t>> imgs(capture_buffer_size);
@@ -1379,13 +1385,14 @@ namespace video {
 
               // Process any pending display switch with the new list of displays
               if (switch_display_event->peek()) {
-                display_p = std::clamp(*switch_display_event->pop(), 0, (int) display_names.size() - 1);
+                display_p = display_switch::resolve(*switch_display_event->pop(), display_names, display_p);  // apollo-lts: by index or by id
               }
 
               // reset_display() will sleep between retries
               reset_display(disp, encoder.platform_formats->dev_type, display_names[display_p], capture_ctxs.front().config);
               if (disp) {
                 proc::proc.display_name = display_names[display_p];
+                display_switch::set_capturing(display_names[display_p]);  // apollo-lts
                 break;
               }
             }
@@ -2210,12 +2217,13 @@ namespace video {
 
       // Process any pending display switch with the new list of displays
       if (switch_display_event->peek()) {
-        display_p = std::clamp(*switch_display_event->pop(), 0, (int) display_names.size() - 1);
+        display_p = display_switch::resolve(*switch_display_event->pop(), display_names, display_p);  // apollo-lts: by index or by id
       }
 
       // reset_display() will sleep between retries
       reset_display(disp, encoder.platform_formats->dev_type, display_names[display_p], synced_session_ctxs.front()->config);
       if (disp) {
+        display_switch::set_capturing(display_names[display_p]);  // apollo-lts
         break;
       }
     }
@@ -2341,6 +2349,7 @@ namespace video {
 
     auto &ctx = ref->encode_session_ctx_queue;
     auto lg = util::fail_guard([&]() {
+      display_switch::set_capturing({});  // apollo-lts
       ctx.stop();
 
       for (auto &ctx : synced_session_ctxs) {

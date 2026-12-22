@@ -26,6 +26,7 @@
 // local includes
 #include "config.h"
 #include "display_device.h"
+#include "display_switch.h"  // apollo-lts
 #include "file_handler.h"
 #include "globals.h"
 #include "httpcommon.h"
@@ -1153,6 +1154,7 @@ namespace nvhttp {
       tree.put("root.Permission", std::to_string((uint32_t)named_cert_p->perm));
 
     #ifdef _WIN32
+      tree.put("root.DisplaySwitchCapable", true);  // apollo-lts: /actions/displays exists
       tree.put("root.VirtualDisplayCapable", true);
       if (!!(named_cert_p->perm & PERM::_all_actions)) {
         tree.put("root.VirtualDisplayDriverReady", proc::vDisplayDriverStatus == VDISPLAY::DRIVER_STATUS::OK);
@@ -1859,6 +1861,33 @@ namespace nvhttp {
     return;
   }
 
+  // apollo-lts: list the monitors (GET) or switch the stream to one of them (POST), see docs/lts/FEATURE-display-list.md
+  void displays(resp_https_t response, req_https_t request) {
+    print_req<SunshineHTTPS>(request);
+
+    auto named_cert_p = get_verified_cert(request);
+    const auto uuids = rtsp_stream::get_all_session_uuids();
+
+    const auto reply = display_switch::handle(
+      {
+        .perm = named_cert_p->perm,
+        .keyboard_enabled = config::input.keyboard,
+        .streaming = std::find(uuids.begin(), uuids.end(), named_cert_p->uuid) != uuids.end(),
+        .is_switch = request->method == "POST",
+        .id = get_arg(request->parse_query_string(), "id", ""),
+      },
+      display_switch::get_capturing(),
+      display_device::enumerate_devices,
+      display_switch::request_switch
+    );
+    BOOST_LOG(debug) << "Display list/switch for [" << named_cert_p->name << "]: " << (int) reply.code;
+
+    SimpleWeb::CaseInsensitiveMultimap headers;
+    headers.emplace("Content-Type", "application/json");
+    response->write(reply.code, reply.body, headers);
+    response->close_connection_after_response = true;
+  }
+
   void setup(const std::string &pkey, const std::string &cert) {
     conf_intern.pkey = pkey;
     conf_intern.servercert = cert;
@@ -1963,6 +1992,8 @@ namespace nvhttp {
     https_server.resource["^/cancel$"]["GET"] = cancel;
     https_server.resource["^/actions/clipboard$"]["GET"] = getClipboard;
     https_server.resource["^/actions/clipboard$"]["POST"] = setClipboard;
+    https_server.resource["^/actions/displays$"]["GET"] = displays;  // apollo-lts
+    https_server.resource["^/actions/displays$"]["POST"] = displays;  // apollo-lts
 
     https_server.config.reuse_address = true;
     https_server.config.address = net::af_to_any_address_string(address_family);
