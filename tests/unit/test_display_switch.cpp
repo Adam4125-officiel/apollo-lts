@@ -5,7 +5,9 @@
 #include "../tests_common.h"
 
 #include <nlohmann/json.hpp>
+#include <cmath>
 #include <src/display_switch.h>
+#include <src/input.h>
 
 using namespace display_switch;
 using SimpleWeb::StatusCode;
@@ -48,6 +50,7 @@ namespace {
     reply_t reply;
     int enumerated = 0;
     std::vector<std::string> switched;
+    bool center_cursor = false;
 
     nlohmann::json body() const {
       return nlohmann::json::parse(reply.body);
@@ -67,8 +70,9 @@ namespace {
           inactive_device("{off}"),
         };
       },
-      [&c](const std::string &id) {
+      [&c](const std::string &id, bool center_cursor) {
         c.switched.push_back(id);
+        c.center_cursor = center_cursor;
       }
     );
     return c;
@@ -91,13 +95,13 @@ TEST(DisplaySwitchPermission, SameAsTheKeyboardShortcut) {
 
 TEST(DisplaySwitchHandle, RefusesBeforeTouchingDisplays) {
   for (const bool is_switch : {false, true}) {
-    auto c = call({PERM::_default, true, true, is_switch, "{b}"});
+    auto c = call({PERM::_default, true, true, true, is_switch, "{b}", false});
     EXPECT_EQ(c.reply.code, StatusCode::client_error_unauthorized);
     EXPECT_EQ(c.body().at("error"), "permission_denied");
     EXPECT_EQ(c.enumerated, 0);
     EXPECT_TRUE(c.switched.empty());
 
-    c = call({KBD_VIEW, true, false, is_switch, "{b}"});
+    c = call({KBD_VIEW, true, true, false, is_switch, "{b}", false});
     EXPECT_EQ(c.reply.code, StatusCode::client_error_forbidden);
     EXPECT_EQ(c.body().at("error"), "not_streaming");
     EXPECT_EQ(c.enumerated, 0);
@@ -106,14 +110,14 @@ TEST(DisplaySwitchHandle, RefusesBeforeTouchingDisplays) {
 }
 
 TEST(DisplaySwitchHandle, ListNeverSwitches) {
-  const auto c = call({KBD_VIEW, true, true, false, "{b}"});
+  const auto c = call({KBD_VIEW, true, true, true, false, "{b}", false});
   EXPECT_EQ(c.reply.code, StatusCode::success_ok);
   EXPECT_EQ(c.body().at("displays").size(), 2);
   EXPECT_TRUE(c.switched.empty());
 }
 
 TEST(DisplaySwitchHandle, SwitchesToAnActiveDisplay) {
-  const auto c = call({KBD_VIEW, true, true, true, "{b}"});
+  const auto c = call({KBD_VIEW, true, true, true, true, "{b}", false});
   EXPECT_EQ(c.reply.code, StatusCode::success_accepted);
   EXPECT_EQ(c.body(), nlohmann::json({{"id", "{b}"}}));
   EXPECT_EQ(c.switched, std::vector<std::string> {"{b}"});
@@ -121,18 +125,18 @@ TEST(DisplaySwitchHandle, SwitchesToAnActiveDisplay) {
 
 TEST(DisplaySwitchHandle, RefusesBadTargets) {
   for (const auto &id : {"{unknown}", "{off}", "{B}", "0", R"(\\.\DISPLAY2)"}) {
-    const auto c = call({KBD_VIEW, true, true, true, id});
+    const auto c = call({KBD_VIEW, true, true, true, true, id, false});
     EXPECT_EQ(c.reply.code, StatusCode::client_error_not_found) << id;
     EXPECT_EQ(c.body().at("error"), "unknown_display");
     EXPECT_TRUE(c.switched.empty());
   }
 
-  auto c = call({KBD_VIEW, true, true, true, ""});
+  auto c = call({KBD_VIEW, true, true, true, true, "", false});
   EXPECT_EQ(c.reply.code, StatusCode::client_error_bad_request);
   EXPECT_EQ(c.body().at("error"), "missing_id");
   EXPECT_TRUE(c.switched.empty());
 
-  c = call({KBD_VIEW, true, true, true, "{b}"}, "");
+  c = call({KBD_VIEW, true, true, true, true, "{b}", false}, "");
   EXPECT_EQ(c.reply.code, StatusCode::client_error_conflict);
   EXPECT_EQ(c.body().at("error"), "not_capturing");
   EXPECT_TRUE(c.switched.empty());
@@ -230,6 +234,110 @@ TEST(DisplaySwitchPickIndex, ByIdUsesTheCurrentList) {
   EXPECT_EQ(pick_index(BY_ID, {"3", "1"}, 1, named("3")), 0);  // the index changed
   EXPECT_EQ(pick_index(BY_ID, {"1", "2"}, 1, named("3")), 1);  // gone or not capturable: keep
   EXPECT_EQ(pick_index(BY_ID, {"", "2"}, 1, named("")), 1);  // no name never matches
+}
+
+TEST(DisplaySwitchHandle, CursorNeedsMousePermission) {
+  const auto kbd_mouse = static_cast<PERM>(static_cast<uint32_t>(KBD_VIEW) | static_cast<uint32_t>(PERM::input_mouse));
+  const auto switched = std::vector<std::string> {"{b}"};
+
+  auto c = call({kbd_mouse, true, true, true, true, "{b}", true});
+  EXPECT_EQ(c.switched, switched);
+  EXPECT_TRUE(c.center_cursor);
+
+  c = call({kbd_mouse, true, true, true, true, "{b}", false});  // not requested
+  EXPECT_EQ(c.switched, switched);
+  EXPECT_FALSE(c.center_cursor);
+
+  c = call({KBD_VIEW, true, true, true, true, "{b}", true});  // no permission: still switches
+  EXPECT_EQ(c.reply.code, StatusCode::success_accepted);
+  EXPECT_EQ(c.switched, switched);
+  EXPECT_FALSE(c.center_cursor);
+
+  c = call({kbd_mouse, true, false, true, true, "{b}", true});  // the host ignores client mice
+  EXPECT_EQ(c.switched, switched);
+  EXPECT_FALSE(c.center_cursor);
+}
+
+TEST(DisplaySwitchCursor, OnlyAfterTheRequestedDisplayIsCaptured) {
+  const std::vector<std::string> names {"1", "2"};
+  const auto map = [](const std::string &id) {
+    return id == "{2}" ? std::string {"2"} : std::string {};
+  };
+
+  request_switch("{2}", true);
+  EXPECT_EQ(resolve(BY_ID, names, 0, map), 1);
+  EXPECT_TRUE(set_capturing("2"));
+  EXPECT_FALSE(set_capturing("2"));  // once per switch
+
+  EXPECT_EQ(resolve(BY_ID, names, 0, map), 1);
+  EXPECT_FALSE(set_capturing("1"));  // couldn't be opened, back to the old one
+  EXPECT_FALSE(set_capturing("2"));
+
+  EXPECT_EQ(resolve(BY_ID, names, 0, map), 1);
+  EXPECT_FALSE(set_capturing({}));  // the stream ended
+  EXPECT_FALSE(set_capturing("2"));
+
+  EXPECT_EQ(resolve(BY_ID, names, 0, map), 1);
+  EXPECT_EQ(resolve(1, names, 0, map), 1);  // the shortcut never moves it
+  EXPECT_FALSE(set_capturing("2"));
+
+  request_switch("{gone}", true);
+  EXPECT_EQ(resolve(BY_ID, names, 0, map), 0);
+  EXPECT_FALSE(set_capturing("1"));
+
+  request_switch("{2}", false);
+  EXPECT_EQ(resolve(BY_ID, names, 0, map), 1);
+  EXPECT_FALSE(set_capturing("2"));
+  set_capturing({});
+}
+
+namespace {
+  // Same formulas as video.cpp make_port()
+  input::touch_port_t port(int offset_x, int offset_y, float width, float height, int client_width, int client_height) {
+    const auto scalar = std::fmin(client_width / width, client_height / height);
+    return {
+      {offset_x, offset_y, client_width, client_height},
+      7680,
+      4320,
+      (client_width - scalar * width) * 0.5f,
+      (client_height - scalar * height) * 0.5f,
+      1.0f / scalar,
+    };
+  }
+
+  void expect_center(const input::touch_port_t &p, const util::point_t &cursor, float x, float y) {
+    const auto target = cursor_target(p, cursor);
+    ASSERT_TRUE(target);
+    EXPECT_NEAR(target->first, x, 0.01);
+    EXPECT_NEAR(target->second, y, 0.01);
+  }
+}  // namespace
+
+TEST(DisplaySwitchCursor, Target) {
+  // Right-hand monitor, same aspect ratio
+  auto p = port(1920, 0, 2560, 1440, 1920, 1080);
+  expect_center(p, {100, 100}, 1280, 720);
+  expect_center(p, {1919, 100}, 1280, 720);  // last pixel of the other monitor
+  expect_center(p, {4480, 100}, 1280, 720);  // first pixel after it
+  expect_center(p, {2000, 1440}, 1280, 720);  // below it
+  EXPECT_FALSE(cursor_target(p, util::point_t {1920, 0}));  // corners are on it
+  EXPECT_FALSE(cursor_target(p, util::point_t {4479, 1439}));
+
+  // Leftmost monitor (negative desktop coordinates): its offset from the desktop's corner is 0
+  p = port(0, 300, 1920, 1080, 1280, 720);
+  expect_center(p, {1920, 300}, 960, 540);
+  EXPECT_FALSE(cursor_target(p, util::point_t {0, 300}));
+
+  // Portrait monitor on a landscape client (black bars left and right)
+  p = port(2560, 0, 1440, 2560, 1920, 1080);
+  expect_center(p, {0, 0}, 720, 1280);
+  EXPECT_FALSE(cursor_target(p, util::point_t {2560, 0}));
+  EXPECT_FALSE(cursor_target(p, util::point_t {3999, 2559}));
+  expect_center(p, {4000, 2559}, 720, 1280);
+
+  // Unknown position or no monitor yet: leave the cursor alone
+  EXPECT_FALSE(cursor_target(p, std::nullopt));
+  EXPECT_FALSE(cursor_target(input::touch_port_t {}, util::point_t {0, 0}));
 }
 
 TEST(DisplaySwitchState, Capturing) {

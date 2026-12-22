@@ -7,14 +7,19 @@
 
 // standard includes
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <string_view>
 #include <tuple>
 
 // local includes
-#include "display_device.h"
 #include "globals.h"
+#include "input.h"
 #include "logging.h"
+
+#ifdef _WIN32
+  #include "platform/windows/misc.h"
+#endif
 
 using namespace std::literals;
 
@@ -23,6 +28,8 @@ namespace display_switch {
     std::mutex state_mutex;
     std::string capturing_name;  // guarded by state_mutex
     std::string requested_id;  // guarded by state_mutex
+    bool requested_cursor = false;  // guarded by state_mutex
+    std::string cursor_display;  // guarded by state_mutex: move the cursor once this display is captured
 
     // Only active monitors can be captured. Inactive ones have no display name and no info.
     bool is_active(const display_device::EnumeratedDevice &device) {
@@ -99,7 +106,7 @@ namespace display_switch {
     const request_t &request,
     const std::string &capturing,
     const std::function<display_device::EnumeratedDeviceList()> &enumerate,
-    const std::function<void(const std::string &)> &do_switch
+    const std::function<void(const std::string &id, bool center_cursor)> &do_switch
   ) {
     using enum SimpleWeb::StatusCode;
 
@@ -126,7 +133,7 @@ namespace display_switch {
       return make_error(client_error_not_found, "unknown_display", "No active display has this id");
     }
 
-    do_switch(request.id);
+    do_switch(request.id, request.center_cursor && request.mouse_enabled && !!(request.perm & crypto::PERM::input_mouse));
     return {success_accepted, dump({{"id", request.id}})};
   }
 
@@ -146,32 +153,79 @@ namespace display_switch {
     return (int) (it - names.begin());
   }
 
-  int resolve(int event, const std::vector<std::string> &names, int current) {
-    return pick_index(event, names, current, []() {
+  int resolve(int event, const std::vector<std::string> &names, int current, const std::function<std::string(const std::string &)> &display_name_of) {
+    std::string name;
+    bool center_cursor = false;
+    const auto index = pick_index(event, names, current, [&]() {
       std::string id;
       {
         std::lock_guard lock {state_mutex};
         id = requested_id;
+        center_cursor = requested_cursor;
       }
-      return display_device::map_output_name(id);
+      return name = display_name_of(id);
     });
+
+    // The shortcut and failed lookups never move the cursor.
+    std::lock_guard lock {state_mutex};
+    cursor_display = center_cursor && names[index] == name ? name : std::string {};
+    return index;
   }
 
-  void request_switch(const std::string &id) {
+  void request_switch(const std::string &id, bool center_cursor) {
     {
       std::lock_guard lock {state_mutex};
       requested_id = id;
+      requested_cursor = center_cursor;
     }
     mail::man->event<int>(mail::switch_display)->raise(BY_ID);
   }
 
-  void set_capturing(const std::string &display_name) {
+  bool set_capturing(const std::string &display_name) {
     std::lock_guard lock {state_mutex};
     capturing_name = display_name;
+    // If the requested display couldn't be opened, the capture went back to another one.
+    const bool center_cursor = !cursor_display.empty() && cursor_display == display_name;
+    cursor_display.clear();
+    return center_cursor;
   }
 
   std::string get_capturing() {
     std::lock_guard lock {state_mutex};
     return capturing_name;
+  }
+
+  std::optional<std::pair<float, float>> cursor_target(const input::touch_port_t &port, const std::optional<util::point_t> &cursor) {
+    if (!port || !cursor) {
+      return std::nullopt;
+    }
+
+    // The part of the client's surface without the black bars, scaled back, is the monitor in desktop pixels.
+    const float width = (port.width - 2 * port.client_offsetX) * port.scalar_inv;
+    const float height = (port.height - 2 * port.client_offsetY) * port.scalar_inv;
+
+    const auto x = cursor->x - port.offset_x;
+    const auto y = cursor->y - port.offset_y;
+    if (x >= 0 && y >= 0 && x < std::round(width) && y < std::round(height)) {
+      return std::nullopt;
+    }
+    return std::pair {width / 2, height / 2};
+  }
+
+  std::optional<util::point_t> cursor_position() {
+#ifdef _WIN32
+    POINT p;
+    if (!GetCursorPos(&p)) {
+      // This thread may still be on another desktop (lock screen, UAC prompt).
+      platf::syncThreadDesktop();
+      if (!GetCursorPos(&p)) {
+        return std::nullopt;
+      }
+    }
+    // Same origin as display_t::offset_x and offset_y
+    return util::point_t {(double) p.x - GetSystemMetrics(SM_XVIRTUALSCREEN), (double) p.y - GetSystemMetrics(SM_YVIRTUALSCREEN)};
+#else
+    return std::nullopt;
+#endif
   }
 }  // namespace display_switch

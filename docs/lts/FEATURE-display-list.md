@@ -73,7 +73,7 @@ monitors that can't be captured. The two often match but nothing guarantees it. 
 
 Only monitors that are turned on in Windows are listed. The list may be empty if Windows can't be queried.
 
-### `POST /actions/displays?id=<id>`
+### `POST /actions/displays?id=<id>[&centerCursor=1]`
 
 Percent-encode the id (`{` = `%7B`, `}` = `%7D`). No body.
 
@@ -81,6 +81,17 @@ Percent-encode the id (`{` = `%7B`, `}` = `%7D`). No body.
 monitor is really streamed. The picture freezes for a moment during the switch (duration not measured), as with the
 shortcut. If the monitor disappears or can't be captured, the stream stays on (or returns to) the previous one.
 Requests aren't queued: the latest one (shortcut or API) wins.
+
+**`centerCursor=1`** (optional) also puts the host's mouse cursor in the middle of the new monitor. Otherwise, with
+relative mouse input, it stays on the previous monitor, where the user can't see it. Any other value, or none, leaves
+the cursor alone, and so does the shortcut. All hosts with `DisplaySwitchCapable` support it.
+
+- It needs the **mouse input** permission and the host's `mouse` setting on. Without them the monitor is still switched
+  and the reply is the same; the cursor just stays.
+- It happens only once the requested monitor is really being captured. If the stream stayed on another one, the
+  cursor isn't touched.
+- A cursor that is already on the new monitor isn't moved.
+- If it can't be moved (lock screen, a game that holds the cursor), the switch isn't affected.
 
 Asking for the monitor already streamed is accepted and restarts the capture, so avoid it.
 
@@ -121,7 +132,7 @@ and tells what monitors the host has.
   bars.
 - **HDR:** re-evaluated for the new monitor, and the client gets the usual HDR mode message.
 - **Touch, pen and absolute mouse** are mapped to the new monitor. With **relative** mouse the pointer stays where it
-  was, possibly on the previous monitor, until moved across.
+  was, possibly on the previous monitor, unless the request had `centerCursor=1`.
 
 ## Known limits
 
@@ -135,6 +146,9 @@ and tells what monitors the host has.
 - `src/display_switch.*`: permission check, request handling, JSON, id resolution (unit tested in
   `tests/unit/test_display_switch.cpp`), plus the requested id and the captured display name, behind one mutex.
 - `src/nvhttp.cpp`: endpoint and `/serverinfo` field.
+- `src/input.cpp` `center_cursor()`: runs on the input thread after the new display is open. It uses the same
+  `touch_port` (from `make_port()`) and `platf::abs_mouse()` as absolute mouse input, so negative desktop coordinates, DPI
+  scaling and rotation are handled in one place.
 - `src/video.cpp`: the capture thread publishes the display it opened. A request raises the existing
   `mail::switch_display` event with `-1`; the capture thread then enumerates the displays as before and looks the id up
   in that new list. Indexes from the shortcut are clamped as before.

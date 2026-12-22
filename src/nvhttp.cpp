@@ -1866,15 +1866,18 @@ namespace nvhttp {
     print_req<SunshineHTTPS>(request);
 
     auto named_cert_p = get_verified_cert(request);
+    const auto args = request->parse_query_string();
     const auto uuids = rtsp_stream::get_all_session_uuids();
 
     const auto reply = display_switch::handle(
       {
         .perm = named_cert_p->perm,
         .keyboard_enabled = config::input.keyboard,
+        .mouse_enabled = config::input.mouse,
         .streaming = std::find(uuids.begin(), uuids.end(), named_cert_p->uuid) != uuids.end(),
         .is_switch = request->method == "POST",
-        .id = get_arg(request->parse_query_string(), "id", ""),
+        .id = get_arg(args, "id", ""),
+        .center_cursor = get_arg(args, "centerCursor", "0") == "1",
       },
       display_switch::get_capturing(),
       display_device::enumerate_devices,

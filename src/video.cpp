@@ -1145,6 +1145,8 @@ namespace video {
     refresh_displays(dev_type, display_names, current_display_index, empty_str);
   }
 
+  input::touch_port_t make_port(platf::display_t *display, const config_t &config);  // apollo-lts: defined below
+
   void captureThread(
     std::shared_ptr<safe::queue_t<capture_ctx_t>> capture_ctx_queue,
     sync_util::sync_t<std::weak_ptr<platf::display_t>> &display_wp,
@@ -1392,7 +1394,9 @@ namespace video {
               reset_display(disp, encoder.platform_formats->dev_type, display_names[display_p], capture_ctxs.front().config);
               if (disp) {
                 proc::proc.display_name = display_names[display_p];
-                display_switch::set_capturing(display_names[display_p]);  // apollo-lts
+                if (display_switch::set_capturing(display_names[display_p])) {  // apollo-lts
+                  input::center_cursor(make_port(disp.get(), capture_ctxs.front().config));
+                }
                 break;
               }
             }
@@ -2223,7 +2227,9 @@ namespace video {
       // reset_display() will sleep between retries
       reset_display(disp, encoder.platform_formats->dev_type, display_names[display_p], synced_session_ctxs.front()->config);
       if (disp) {
-        display_switch::set_capturing(display_names[display_p]);  // apollo-lts
+        if (display_switch::set_capturing(display_names[display_p])) {  // apollo-lts
+          input::center_cursor(make_port(disp.get(), synced_session_ctxs.front()->config));
+        }
         break;
       }
     }

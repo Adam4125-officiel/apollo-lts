@@ -21,6 +21,7 @@ extern "C" {
 
 // local includes
 #include "config.h"
+#include "display_switch.h"  // apollo-lts
 #include "globals.h"
 #include "input.h"
 #include "input_validation.h"  // apollo-lts: GHSA-26q2-58j6-qmvv, GHSA-6w33-pjh7-p77c
@@ -1722,5 +1723,19 @@ namespace input {
                           100ms);
 
     return input;
+  }
+
+  // apollo-lts: runs on the input thread, like every other injected input. Failures only leave the cursor where it is.
+  void center_cursor(const touch_port_t &touch_port) {
+    task_pool.push([touch_port]() {
+      const auto target = display_switch::cursor_target(touch_port, display_switch::cursor_position());
+      if (!target) {
+        BOOST_LOG(debug) << "Display switch: cursor not moved (already on the display, or position unknown)"sv;
+        return;
+      }
+
+      const platf::touch_port_t abs_port {touch_port.offset_x, touch_port.offset_y, touch_port.env_width, touch_port.env_height};
+      platf::abs_mouse(platf_input, abs_port, target->first, target->second);
+    });
   }
 }  // namespace input

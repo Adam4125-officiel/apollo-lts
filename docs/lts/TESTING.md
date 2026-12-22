@@ -208,7 +208,10 @@ two or more monitors.
 - [ ] M8. Two clients: a switch moves both.
 - [ ] M9. If a monitor is plugged into another graphics card (e.g. the motherboard): switch to it and note whether the
   stream survives; if not, that quitting the app from the client recovers.
-- [ ] M10. A client that doesn't know the feature still connects and streams.
+- [ ] M10. Cursor option on, mouse in relative mode: after a switch the cursor is in the middle of the new monitor. Try a
+  monitor left of or above the primary, one with a different scaling (e.g. 150%) and a rotated one. With the cursor
+  already on the target it doesn't move. Option off, no mouse permission, or Ctrl+Alt+Shift+Fn: it stays.
+- [ ] M11. A client that doesn't know the feature still connects and streams.
 
 ## Rollback
 
