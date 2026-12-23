@@ -42,10 +42,9 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
   TESTING.md H) and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E). The owner tested the
   rc on real hardware and reported both working. The fix is confirmed; its exact cause (start vs end of session) was
   not confirmed from a log, since both are covered.
-- **`v1.2.0` stable shipped 2026-12-23** (same code as `v1.2.0-rc.1`; the owner reported it working).
-- **`v1.2.0-rc.1`** (2026-12-23, PR #27): monitor list for clients (`TESTING.md` M) and a web UI link to
-  Moonlight Desktop LTS. Owner test pending; nothing tested on
-  real hardware yet.
+- **`v1.2.0` stable shipped 2026-12-23** (same code as `v1.2.0-rc.1`): monitor list and switching for clients (PR #27, DECISIONS
+  #40, `TESTING.md` M) and a web UI link to Moonlight Desktop LTS. The owner used it on real hardware with that client and
+  reported it working; the single points of section M were not reported one by one.
 - Next candidates (each needs the owner's OK): accept connections only from LAN + Tailscale (Sunshine's
   `bind_address`-style option), pairing-request notification, stream resolution cap. A separate future project
   is maintaining the Artemis Android client; not in this repo.
