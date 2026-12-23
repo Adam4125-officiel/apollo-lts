@@ -5,6 +5,11 @@ Format: one section per tag; an `Unreleased` section collects merged changes.
 
 ## Unreleased
 
+## v1.2.0 (2026-12-23, stable)
+
+Same code as `v1.2.0-rc.1`. The owner used it with Moonlight Desktop LTS 1.0.0-rc.3 on real hardware (monitor names, switching,
+mouse following; `TESTING.md` M) and reported it working.
+
 ## v1.2.0-rc.1 (2026-12-23, pre-release, not human-tested)
 
 ### Added

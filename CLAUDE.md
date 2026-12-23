@@ -42,6 +42,7 @@ It is used as a **drop-in replacement** for Apollo 0.4.6 on Windows 11 hosts.
   TESTING.md H) and the default-audio-device restore fix (PR #25, DECISIONS #39, TESTING.md E). The owner tested the
   rc on real hardware and reported both working. The fix is confirmed; its exact cause (start vs end of session) was
   not confirmed from a log, since both are covered.
+- **`v1.2.0` stable shipped 2026-12-23** (same code as `v1.2.0-rc.1`; the owner reported it working).
 - **`v1.2.0-rc.1`** (2026-12-23, PR #27): monitor list for clients (`TESTING.md` M) and a web UI link to
   Moonlight Desktop LTS. Owner test pending; nothing tested on
   real hardware yet.
@@ -129,7 +130,7 @@ Scrub logs before quoting them in issues/PRs. Test docs describe hardware generi
 ## Release process
 
 - **Versions:** `vX.Y.Z-rc.N` = pre-release (CI green, not human-tested) → `vX.Y.Z` = stable (owner-tested end to end).
-  Patch = security/bug fixes, minor = features. Next line: `v1.1.1-rc.1` / `v1.2.0-rc.1`.
+  Patch = security/bug fixes, minor = features. Next line: `v1.2.1-rc.1` / `v1.3.0-rc.1`.
 - **RC tags** may be created by Claude once the owner has asked for that release. **Stable tags require the owner's
   explicit OK after their test.** Tag right after merging: the tag build runs the full build and tests before sign
   and publish, so there's no need to wait for the `master` run. Tag builds deliberately use **no cache**.
